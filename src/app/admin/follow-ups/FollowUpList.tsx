@@ -39,6 +39,10 @@ export function FollowUpList({ rows, view, activeId, tz, showPsychologist }: { r
                 {showPsychologist && <span className="truncate">{r.psychologistName}</span>}
                 <span className="badge shrink-0 py-0 text-[11px]">{REQUEST_STATUS_LABEL[r.status]}</span>
               </div>
+              <p className="mt-1 text-xs text-zinc-600">
+                {r.lastService ? <span className="font-medium text-zinc-800">{r.lastService}</span> : "No session here yet"}
+                {" · "}{r.sessionsDone} session{r.sessionsDone === 1 ? "" : "s"} done
+              </p>
               {r.lastMessage && <p className={`mt-1 line-clamp-1 text-sm ${r.unread ? "text-black" : "text-zinc-600"}`}>{r.lastMessage}</p>}
             </Link>
           </li>

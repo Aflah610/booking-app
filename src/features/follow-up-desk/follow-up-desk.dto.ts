@@ -34,6 +34,10 @@ export type FollowUpRequestDTO = {
   lastMessageAt: Date;
   closedAt: Date | null;
   createdAt: Date;
+  /** Real sessions already held, any psychologist (unpaid online attempts never count). */
+  sessionsDone: number;
+  /** The service of their latest real session (e.g. Individual therapy, Couple therapy), if any. */
+  lastService: string | null;
 };
 
 /** A request as it appears in someone's list, with whether it has news for them. */

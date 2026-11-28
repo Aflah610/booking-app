@@ -25,6 +25,12 @@ const columns = {
   lastMessageAt: followUpRequest.lastMessageAt,
   closedAt: followUpRequest.closedAt,
   createdAt: followUpRequest.createdAt,
+  // What the coordinator books next: how many sessions the client has had and what kind (Individual or Couple).
+  sessionsDone: sql<number>`(select count(*)::int from booking b where b.client_id = follow_up_request.client_id
+    and b.status not in ('cancelled', 'no_show') and b.ends_at <= now() and not b.slot_released and b.payment_status <> 'failed' and (b.payment_status <> 'pending' or b.source = 'staff'))`,
+  lastService: sql<string | null>`(select s.name from booking b join service s on s.id = b.service_id
+    where b.client_id = follow_up_request.client_id and b.status <> 'cancelled' and not b.slot_released and b.payment_status <> 'failed' and (b.payment_status <> 'pending' or b.source = 'staff')
+    order by b.starts_at desc limit 1)`,
 };
 
 const open = notInArray(followUpRequest.status, ["booked", "declined"]);

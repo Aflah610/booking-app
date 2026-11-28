@@ -50,6 +50,10 @@ export default async function FollowUpPage({ params, searchParams }: { params: P
                 {allowed(me, "clients.contact") && <>{phoneLabel(r.clientPhone)} · </>}with {r.psychologistName}
                 {when && <> · suggested {when}</>}
               </p>
+              <p className="mt-1.5 flex flex-wrap gap-2 text-sm">
+                <span className="badge">{r.lastService ?? "No session here yet"}</span>
+                <span className="badge">{r.sessionsDone} session{r.sessionsDone === 1 ? "" : "s"} done</span>
+              </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {all ? (

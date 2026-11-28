@@ -106,6 +106,14 @@ describe("completed-session eligibility", () => {
     expect((await c.followUps.clientsOf(asha.id)).map(c => c.id)).toContain(b.clientId);
   });
 
+  it("shows the coordinator the client's sessions done and what kind of session they have", async () => {
+    const { asha, ravi, ask } = await setup();
+    const id = await ask(v(asha), ravi);
+    const [item] = (await c.followUps.list(v(asha), { view: "open" })).filter((x) => x.id === id);
+    expect(item.sessionsDone).toBeGreaterThanOrEqual(1);
+    expect(item.lastService).toBeTruthy();
+  });
+
   it("counts a confirmed session that is over even if nobody pressed Completed", async () => {
     const { asha, book } = await setup();
     const b = await book(asha.id, "2026-09-25T10:00", "9876500077");

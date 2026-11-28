@@ -3,6 +3,13 @@
 Newest first. One entry per finished piece of work: date, agent, what changed, what is live, what is open.
 The website has its own log in the `mindlap-therapy` repo (`docs/WORKLOG.md`).
 
+## 2026-11-28 · Claude Code · Follow-ups show the client's sessions done and session type
+
+- Aflah: coordinators need to see whether it's Individual or Couple and the client's session count when arranging
+  the next session. follow-up-desk columns gain sessionsDone (real held sessions, any psychologist) and lastService
+  (service of the latest real session). Shown under each row in the Follow-ups list and as badges in the opened
+  follow-up. Test added.
+
 ## 2026-11-20 · Claude Code · Merge joins two case histories when only one intake is written
 
 - The first real merge was refused: the duplicate's case history had a session note but no intake. clients.merge now
