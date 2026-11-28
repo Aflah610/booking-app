@@ -36,11 +36,13 @@ export function createFollowUpDeskService({ deskRepo, clinicianRoles }: {
       return { request, messages };
     },
 
-    async list(viewer: DeskViewer, opts: { view?: "open" | "closed" | "all"; psychologistId?: string } = {}) {
+    async list(viewer: DeskViewer, opts: { view?: "open" | "closed" | "all"; psychologistId?: string; suggestedFrom?: string; suggestedTo?: string } = {}) {
       if (!canUseFollowUps(viewer)) throw new DomainError("forbidden", "Sales executives don't use the follow-up desk");
       const statuses: readonly RequestStatus[] | undefined =
         opts.view === "closed" ? ["booked", "declined"] : opts.view === "all" ? undefined : OPEN_REQUEST_STATUSES;
-      return deskRepo.list(viewer.id, { psychologistId: seesAllFollowUps(viewer) ? opts.psychologistId : viewer.id, statuses });
+      return deskRepo.list(viewer.id, {
+        psychologistId: seesAllFollowUps(viewer) ? opts.psychologistId : viewer.id, statuses, suggestedFrom: opts.suggestedFrom, suggestedTo: opts.suggestedTo,
+      });
     },
 
     countUnread: (viewer: DeskViewer) =>

@@ -4,19 +4,19 @@ import { app } from "@/features/container";
 import { PARTS_OF_DAY, REQUEST_STATUSES, REQUEST_STATUS_LABEL } from "@/features/follow-up-desk/follow-up-desk.dto";
 import { canUseFollowUps, seesAllFollowUps } from "@/features/follow-up-desk/follow-up-desk.service";
 import { isDomainError } from "@/features/shared/errors";
-import { dateLabel, dayLabel, phoneLabel, timeLabel } from "@/lib/format";
+import { dateLabel, dayLabel, isoDay, phoneLabel, timeLabel } from "@/lib/format";
 import { allowed, requireStaff } from "@/lib/session";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { Notice } from "@/components/Notice";
 import { postFollowUpMessageAction, setFollowUpStatusAction } from "../actions";
-import { FOLLOW_UP_VIEWS, FollowUpList, type FollowUpView } from "../FollowUpList";
+import { FOLLOW_UP_VIEWS, FollowUpList, dateFilter, type FollowUpView } from "../FollowUpList";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Follow-up" };
 
 const PART_LABEL: Record<(typeof PARTS_OF_DAY)[number], string> = { morning: "Morning", afternoon: "Afternoon", evening: "Evening" };
 
-export default async function FollowUpPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ view?: string; error?: string; ok?: string }> }) {
+export default async function FollowUpPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ view?: string; when?: string; on?: string; error?: string; ok?: string }> }) {
   const me = await requireStaff();
   if (!canUseFollowUps(me)) redirect("/?error=forbidden");
   const { id } = await params;
@@ -27,7 +27,9 @@ export default async function FollowUpPage({ params, searchParams }: { params: P
     if (isDomainError(err)) notFound();
     throw err;
   });
-  const [rows, s] = await Promise.all([app().followUps.list(me, { view }), app().settings.get()]);
+  const s = await app().settings.get();
+  const filter = dateFilter(sp, isoDay(new Date(), s.timezone));
+  const rows = await app().followUps.list(me, { view, suggestedFrom: filter.from, suggestedTo: filter.to });
   const tz = s.timezone;
   const closed = r.status === "booked" || r.status === "declined";
   const when = [r.suggestedOn && dateLabel(new Date(`${r.suggestedOn}T12:00:00Z`), "UTC"), r.partOfDay && PART_LABEL[r.partOfDay]].filter(Boolean).join(" · ");
@@ -39,7 +41,7 @@ export default async function FollowUpPage({ params, searchParams }: { params: P
       <Link href={`/admin/follow-ups?view=${view}`} className="text-sm text-zinc-600 hover:text-black lg:hidden">← Follow-ups</Link>
       <div className="mt-4 grid gap-6 lg:mt-0 lg:h-[calc(100vh-8rem)] lg:grid-cols-[22rem_minmax(0,1fr)]">
         <div className="hidden min-h-0 lg:flex lg:flex-col">
-          <FollowUpList rows={rows} view={view} activeId={r.id} tz={tz} showPsychologist={all} />
+          <FollowUpList rows={rows} view={view} activeId={r.id} tz={tz} showPsychologist={all} filter={filter} />
         </div>
 
         <section className="card flex min-h-[32rem] flex-col overflow-hidden" aria-label={`Follow-up for ${r.clientName}`}>

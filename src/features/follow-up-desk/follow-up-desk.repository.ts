@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, lte, notInArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "@/db";
 import { booking, caseHistory, client, clientTherapist, followUpMessage, followUpRead, followUpRequest, sessionNote, staff } from "@/db/schema";
@@ -53,7 +53,10 @@ export function createFollowUpDeskRepository(db: Db) {
     },
 
     /** Latest activity first. `psychologistId` limits to one psychologist's clients; `statuses` to those states. */
-    list(viewerId: string, { psychologistId, statuses, limit = 200 }: { psychologistId?: string; statuses?: readonly RequestStatus[]; limit?: number }): Promise<FollowUpListItem[]> {
+    /** `suggestedFrom`/`suggestedTo` (YYYY-MM-DD, inclusive) keep to follow-ups suggested for those days. */
+    list(viewerId: string, { psychologistId, statuses, suggestedFrom, suggestedTo, limit = 200 }: {
+      psychologistId?: string; statuses?: readonly RequestStatus[]; suggestedFrom?: string; suggestedTo?: string; limit?: number;
+    }): Promise<FollowUpListItem[]> {
       return db
         .select({
           ...columns,
@@ -66,8 +69,11 @@ export function createFollowUpDeskRepository(db: Db) {
         .where(and(
           psychologistId ? eq(followUpRequest.psychologistId, psychologistId) : undefined,
           statuses?.length ? inArray(followUpRequest.status, [...statuses]) : undefined,
+          suggestedFrom ? gte(followUpRequest.suggestedOn, suggestedFrom) : undefined,
+          suggestedTo ? lte(followUpRequest.suggestedOn, suggestedTo) : undefined,
         ))
-        .orderBy(desc(followUpRequest.lastMessageAt))
+        // Filtered by date, the soonest suggested day first; otherwise the latest activity first.
+        .orderBy(...(suggestedFrom || suggestedTo ? [asc(followUpRequest.suggestedOn), desc(followUpRequest.lastMessageAt)] : [desc(followUpRequest.lastMessageAt)]))
         .limit(limit);
     },
 

@@ -114,6 +114,15 @@ describe("completed-session eligibility", () => {
     expect(item.lastService).toBeTruthy();
   });
 
+  it("filters follow-ups by the suggested day", async () => {
+    const { asha, ravi, ask } = await setup();
+    const id = await ask(v(asha), ravi); // suggested for 2026-09-10
+    const ids = async (from?: string, to?: string) => (await c.followUps.list(v(asha), { view: "all", suggestedFrom: from, suggestedTo: to })).map((x) => x.id);
+    expect(await ids("2026-09-10", "2026-09-10")).toContain(id);
+    expect(await ids("2026-09-11", "2026-09-17")).not.toContain(id);
+    expect(await ids(undefined, "2026-09-09")).not.toContain(id);
+  });
+
   it("counts a confirmed session that is over even if nobody pressed Completed", async () => {
     const { asha, book } = await setup();
     const b = await book(asha.id, "2026-09-25T10:00", "9876500077");

@@ -3,6 +3,12 @@
 Newest first. One entry per finished piece of work: date, agent, what changed, what is live, what is open.
 The website has its own log in the `mindlap-therapy` repo (`docs/WORKLOG.md`).
 
+## 2026-11-28 · Claude Code · Follow-ups: filter by suggested date
+
+- Follow-ups list (both the list page and an opened thread) has a date bar: Any date / Today / Next 7 days / Overdue,
+  or a specific day (?when=today|week|overdue, ?on=YYYY-MM-DD; "today" in the firm's zone). Filtered lists sort by the
+  soonest suggested day. Each row shows "for <day>" when a day was suggested. Repo list takes suggestedFrom/To. Test.
+
 ## 2026-11-28 · Claude Code · Follow-ups show the client's sessions done and session type
 
 - Aflah: coordinators need to see whether it's Individual or Couple and the client's session count when arranging
