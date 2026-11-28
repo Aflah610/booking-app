@@ -325,7 +325,7 @@ export function createCaseHistoryRepository(db: Db) {
           from session_note sn where sn.case_history_id = ch.id
         ) n on true
         left join staff la on la.id = n.last_author
-        where c.deleted_at is null and ${like ? sql`(c.name ilike ${like} or c.phone_e164 ilike ${like} ${digits.length >= 3 ? sql`or c.phone_e164 like ${`%${digits}%`} or c.number::text = ${digits}` : sql``})` : sql`true`}
+        where c.deleted_at is null and ${like ? sql`(c.name ilike ${like} or c.phone_e164 ilike ${like} ${digits.length >= 3 ? sql`or c.phone_e164 like ${`%${digits}%`}` : sql``} ${digits ? sql`or c.number::text = ${String(Number(digits))}` : sql``})` : sql`true`}
           -- Only people in treatment: a paid (or free / package-covered) session, or clinical writing. Anyone who has not paid,
           -- on the website or at the desk, stays in Bookings even with a psychologist chosen; sales-only contacts stay in Leads.
           and (

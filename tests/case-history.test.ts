@@ -188,6 +188,11 @@ describe("the list", () => {
     // A coordinator's booking with nothing to pay (free service): this person is in treatment.
     const desk = await book(asha.id, "2026-09-05T10:00", "98000 00004");
     expect((await c.caseHistory.list(lead)).map((r) => r.clientId).sort()).toEqual([clientId, desk.clientId].sort());
+    // Found by the client ID as staff write it, with or without the leading zeros.
+    const number = (await c.clients.get(desk.clientId)).number;
+    for (const q of [`ML-CL-${String(number).padStart(5, "0")}`, String(number).padStart(5, "0"), String(number)]) {
+      expect((await c.caseHistory.list(lead, { q })).map((r) => r.clientId)).toEqual([desk.clientId]);
+    }
     // Once the website booking is paid, they appear too.
     await db.execute(sql`update booking set payment_status = 'paid' where id = ${unpaid.id}`);
     expect((await c.caseHistory.list(lead)).map((r) => r.clientId)).toContain(unpaid.clientId);

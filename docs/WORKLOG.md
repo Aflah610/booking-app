@@ -3,6 +3,12 @@
 Newest first. One entry per finished piece of work: date, agent, what changed, what is live, what is open.
 The website has its own log in the `mindlap-therapy` repo (`docs/WORKLOG.md`).
 
+## 2026-11-28 · Claude Code · Case histories: search by client ID with leading zeros
+
+- Searching "ML-CL-00725" or "00725" found nothing: the digits "00725" were compared with number::text "725".
+  case-history list now matches number::text = String(Number(digits)) (as the Clients directory does). Test added.
+  Note: the list still only holds people in treatment (paid/free session or clinical writing).
+
 ## 2026-11-28 · Claude Code · Follow-ups: filter by suggested date
 
 - Follow-ups list (both the list page and an opened thread) has a date bar: Any date / Today / Next 7 days / Overdue,
