@@ -8,6 +8,8 @@ export type BookingSource = "web" | "staff";
 export type BookingDTO = {
   id: string;
   number: number;
+  /** This client's session number (1 for their first real session); null when cancelled or missed. */
+  sessionNo: number | null;
   serviceId: string;
   serviceName: string;
   staffId: string;

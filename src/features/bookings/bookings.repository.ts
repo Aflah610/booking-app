@@ -46,6 +46,12 @@ const columns = {
   cancelledBy: booking.cancelledBy,
   rescheduledFromId: booking.rescheduledFromId,
   movedToId: sql<string | null>`(select n.id from booking n where n.rescheduled_from_id = ${booking.id} limit 1)`,
+  // Which of the client's real sessions this is (1st, 2nd...), counting this one; none for a cancelled or missed one.
+  sessionNo: sql<number | null>`case when ${booking.status} in ('cancelled', 'no_show') then null else
+    (select count(*)::int from booking x where x.client_id = ${booking.clientId}
+      and x.status not in ('cancelled', 'no_show') and not x.slot_released
+      and x.payment_status <> 'failed' and (x.payment_status <> 'pending' or x.source = 'staff')
+      and x.note_waived is distinct from 'not_paid' and x.starts_at <= ${booking.startsAt}) end`,
   idempotencyKey: booking.idempotencyKey,
   createdAt: booking.createdAt,
 };

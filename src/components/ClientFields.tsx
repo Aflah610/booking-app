@@ -5,7 +5,7 @@ import { PhoneField } from "./PhoneField";
 
 type Match = { id: string; name: string; phone: string; email: string | null; whatsappOptIn: boolean; bookings: number; sessionsDone?: number; sessionsUpcoming?: number };
 /** A client already chosen before the form opens, e.g. from "New booking" on their page. */
-export type PickedClient = Omit<Match, "bookings" | "sessionsDone" | "sessionsUpcoming">;
+export type PickedClient = Omit<Match, "bookings" | "sessionsDone" | "sessionsUpcoming"> & { sessionsDone?: number; sessionsUpcoming?: number };
 
 /**
  * The client's details on a new booking. Managers can search existing clients by name, phone or email and pick one to fill the
@@ -92,6 +92,9 @@ export function ClientFields({ canSearch, initial }: { canSearch: boolean; initi
           {picked && (
             <p className="mt-2 flex items-center gap-2 text-sm text-zinc-600">
               Existing client: <span className="font-medium text-black">{picked.name}</span>
+              {typeof picked.sessionsDone === "number" && (
+                <span className="badge">{picked.sessionsDone} session{picked.sessionsDone === 1 ? "" : "s"} done{picked.sessionsUpcoming ? ` · ${picked.sessionsUpcoming} upcoming` : ""}</span>
+              )}
               <button type="button" className="underline" onClick={clear}>Clear</button>
             </p>
           )}

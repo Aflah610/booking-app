@@ -38,6 +38,8 @@ export default async function NewBookingPage({
   const svc = services.find((x) => x.id === serviceId);
   // Opened from a client's page: their details fill the form. Only for managers, who can already search clients here.
   const client = sp.client && isUuid(sp.client) && isFrontDesk(me) ? await app().clients.get(sp.client).catch(() => null) : null;
+  // Their sessions so far, shown next to their name.
+  const clientCounts = client ? (await app().clients.directory({ q: String(client.number) })).find((r) => r.id === client.id) : undefined;
 
   const slots = serviceId && people.length
     ? (
@@ -125,7 +127,7 @@ export default async function NewBookingPage({
               <input type="hidden" name="staffId" value={staffId} />
               <input type="hidden" name="start" value={chosen.start.toISOString()} />
               <input type="hidden" name="date" value={date} />
-              <ClientFields canSearch={isFrontDesk(me)} initial={client && { id: client.id, name: client.name, phone: client.phoneE164, email: client.email, whatsappOptIn: client.whatsappOptIn }} />
+              <ClientFields canSearch={isFrontDesk(me)} initial={client && { id: client.id, name: client.name, phone: client.phoneE164, email: client.email, whatsappOptIn: client.whatsappOptIn, sessionsDone: clientCounts?.sessionsDone, sessionsUpcoming: clientCounts?.sessionsUpcoming }} />
               <label className="sm:col-span-2 flex items-center gap-3 text-sm"><input type="checkbox" name="followUp" className="toggle" /> Follow-up session</label>
               <p className="sm:col-span-2 text-xs text-zinc-600">A matching existing-client number OR ticking Follow-up is enough. The same client record is reused. A payment QR is available after booking.</p>
               <QuestionFields questions={svc.questions} />

@@ -17,7 +17,12 @@ const CELLS: Record<BookingColumnId, (b: BookingDTO, c: Ctx) => React.ReactNode>
       <span className="block text-xs leading-tight text-zinc-500">{timeLabel(b.startsAt, c.tz)} – {timeLabel(b.endsAt, c.tz)}</span>
     </span>
   ),
-  service: (b) => <span className="font-medium">{b.serviceName}</span>,
+  service: (b) => (
+    <>
+      <span className="font-medium">{b.serviceName}</span>
+      {b.sessionNo ? <span className="mt-0.5 block text-xs text-zinc-600">Session {b.sessionNo}</span> : null}
+    </>
+  ),
   staff: (b) => b.staffName,
   client: (b) => (
     <>

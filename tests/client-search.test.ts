@@ -58,6 +58,8 @@ describe("finding an existing client", () => {
       const found = (await c.bookings.list({ view: "all", search: q })).map((b) => b.id);
       for (const b of raviBookings) expect(found).toContain(b.id);
     }
+    // Each booking says which of the client's sessions it is.
+    expect(raviBookings.map((b) => b.sessionNo)).toEqual([1, 2]);
     const one = raviBookings[0];
     expect((await c.bookings.list({ view: "all", search: `BK-${String(one.number).padStart(5, "0")}` })).map((b) => b.id)).toContain(one.id);
     expect(await c.bookings.list({ view: "all", search: "nobody like this" })).toEqual([]);

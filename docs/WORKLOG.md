@@ -3,6 +3,12 @@
 Newest first. One entry per finished piece of work: date, agent, what changed, what is live, what is open.
 The website has its own log in the `mindlap-therapy` repo (`docs/WORKLOG.md`).
 
+## 2026-11-29 · Claude Code · Session number on bookings; session count when booking
+
+- BookingDTO.sessionNo: which of the client's real sessions this is (cancelled/missed/unpaid-attempt/not_paid don't
+  count; null for cancelled or missed bookings). Shown as "Session N" under the service in the Bookings list.
+- New booking: the picked client (search or opened from their page) shows "N sessions done · M upcoming". Test added.
+
 ## 2026-11-29 · Claude Code · Pending notes: "psychologist has left" / "client didn't pay"; managers read case histories
 
 - Pending case notes: two more choices. "Psychologist has left" and "Client didn't pay" set booking.note_waived
