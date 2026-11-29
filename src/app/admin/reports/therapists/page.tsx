@@ -56,7 +56,7 @@ function Row({ t, period }: { t: TherapistReport; period: string }) {
 }
 
 export default async function TherapistPerformancePage({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
-  await requirePermission("reports.view");
+  const me = await requirePermission("reports.view");
   const { period } = await searchParams;
   const report = await app().performance.report({ period });
   const active = isPeriodKey(period) ? period : report.period;
@@ -64,7 +64,7 @@ export default async function TherapistPerformancePage({ searchParams }: { searc
   return (
     <>
       <PageHeader title="Reports" subtitle="How each therapist's clients carry on with treatment." />
-      <ReportsNav active="therapists" />
+      <ReportsNav active="therapists" admin={me.accessRole === "admin"} />
       <nav className="tabs" aria-label="Period">
         {PERIODS.map((p) => (
           <Link key={p.key} href={`/admin/reports/therapists?period=${p.key}`} className={`tab ${p.key === active ? "tab-active" : ""}`}>{p.label}</Link>

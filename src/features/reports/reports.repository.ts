@@ -6,6 +6,12 @@ import { booking, client, service, staff } from "@/db/schema";
 
 export type ReportRange = { from: Date; to: Date; timeZone: string };
 
+/** One held session in a month, with its place among this psychologist's sessions with this client that month. */
+export type IncentiveSession = {
+  staffId: string; staffName: string; clientId: string; clientName: string; clientNumber: number;
+  bookingNumber: number; serviceName: string; startsAt: Date; nth: number;
+};
+
 export type StatusCounts = { total: number; scheduled: number; completed: number; cancelled: number; noShow: number };
 export type ReportDTO = {
   totals: StatusCounts & { noShowByClient: number; noShowByStaff: number; paid: number; paymentPending: number; paymentFailed: number; online: number };
@@ -118,6 +124,27 @@ export function createReportsRepository(db: Db) {
         .where(inRange(r))
         .orderBy(asc(booking.startsAt))
         .limit(20_000);
+    },
+
+    /**
+     * Held sessions in the window (over, not cancelled or missed, a real paid or desk session, not marked unpaid), each
+     * numbered within its psychologist and client. A client moved to another psychologist starts again at 1 with them.
+     */
+    async incentiveSessions(r: ReportRange): Promise<IncentiveSession[]> {
+      const rows = await db.execute(sql`
+        select b.staff_id as "staffId", st.name as "staffName", b.client_id as "clientId", c.name as "clientName",
+          c.number as "clientNumber", b.number as "bookingNumber", sv.name as "serviceName", b.starts_at as "startsAt",
+          row_number() over (partition by b.staff_id, b.client_id order by b.starts_at)::int as nth
+        from booking b
+        join staff st on st.id = b.staff_id
+        join client c on c.id = b.client_id
+        join service sv on sv.id = b.service_id
+        where b.starts_at >= ${r.from} and b.starts_at < ${r.to} and b.ends_at <= now()
+          and b.status not in ('cancelled', 'no_show') and not b.slot_released
+          and b.payment_status <> 'failed' and (b.payment_status <> 'pending' or b.source = 'staff')
+          and b.note_waived is distinct from 'not_paid'
+        order by st.name, c.name, b.starts_at`);
+      return (rows.rows as IncentiveSession[]).map((x) => ({ ...x, startsAt: new Date(x.startsAt) }));
     },
 
     async exportClients() {

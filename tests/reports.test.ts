@@ -80,3 +80,26 @@ describe("reports", () => {
     expect(big.from).toBe("2025-09-30");
   });
 });
+
+describe("incentive sessions", () => {
+  it("numbers each psychologist's sessions with a client within the month; a moved client starts again at 1", async () => {
+    const svc = await c.catalog.create({}, { name: "Therapy", durationMin: 60 });
+    const asha = await c.staff.create({}, { name: "Asha", email: "asha-inc@firm.test" });
+    const dev = await c.staff.create({}, { name: "Dev", email: "dev-inc@firm.test" });
+    for (const s of [asha, dev]) {
+      await c.staff.setServices({}, s.id, [svc.id]);
+      await c.schedules.setWeeklyHours({}, s.id, everyDay);
+    }
+    const before = at("2026-08-25T08:00");
+    const ravi = { name: "Ravi", phone: "98765 70000" };
+    for (const day of ["01", "08", "15", "22"]) {
+      await c.bookings.create(desk, { serviceId: svc.id, staffId: asha.id, start: at(`2026-09-${day}T10:00`), client: ravi }, { now: before });
+    }
+    // Moved to Dev for the rest of the month: Dev starts at 1.
+    await c.bookings.create(desk, { serviceId: svc.id, staffId: dev.id, start: at("2026-09-29T10:00"), client: ravi }, { now: before });
+    const rows = await c.reports.incentives("2026-09");
+    expect(rows.filter((r) => r.staffId === asha.id).map((r) => r.nth)).toEqual([1, 2, 3, 4]);
+    expect(rows.filter((r) => r.staffId === dev.id).map((r) => r.nth)).toEqual([1]);
+    expect(await c.reports.incentives("2026-10")).toEqual([]);
+  });
+});

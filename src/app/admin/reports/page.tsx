@@ -18,7 +18,7 @@ function Stat({ label, value, tone = "text-black", note }: { label: string; valu
 }
 
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; days?: string; range?: string }> }) {
-  await requirePermission("reports.view");
+  const me = await requirePermission("reports.view");
   const sp = await searchParams;
   const { reports, settings } = app();
   const tz = (await settings.get()).timezone;
@@ -46,7 +46,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           </span>
         }
       />
-      <ReportsNav active="overview" />
+      <ReportsNav active="overview" admin={me.accessRole === "admin"} />
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <nav className="tabs !mb-0" aria-label="Date range">
           {REPORT_RANGES.map(([key, label]) => (

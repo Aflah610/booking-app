@@ -26,6 +26,14 @@ export function createReportsService({ reportsRepo, settingsRepo }: { reportsRep
   return {
     range,
 
+    /** Sessions of a month (YYYY-MM, the firm's clock), numbered per psychologist and client: 4th and later earn the incentive. */
+    async incentives(month: string) {
+      const { timezone } = await settingsRepo.get();
+      const [y, m] = month.split("-").map(Number);
+      const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+      return reportsRepo.incentiveSessions({ from: zonedToUtc(`${month}-01T00:00`, timezone), to: zonedToUtc(`${next}-01T00:00`, timezone), timeZone: timezone });
+    },
+
     async summary(input: { from?: string; to?: string }, now = new Date()): Promise<ReportDTO & { from: string; to: string }> {
       const r = await range(input, now);
       const s = await reportsRepo.summary(r.window);

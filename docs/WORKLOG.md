@@ -3,6 +3,15 @@
 Newest first. One entry per finished piece of work: date, agent, what changed, what is live, what is open.
 The website has its own log in the `mindlap-therapy` repo (`docs/WORKLOG.md`).
 
+## 2026-11-29 · Claude Code · Reports > Incentives (admins)
+
+- Aflah: from a psychologist's 4th session with the same client in a month, each session earns an incentive (count
+  only, no amount). /admin/reports/incentives (accessRole admin only; tab hidden for others) with a month picker:
+  per psychologist sessions held, clients, incentive sessions; per client sessions this month and which sessions
+  (#n, date, booking ID). reports.incentiveSessions numbers held sessions per psychologist+client within the month
+  (row_number), so a moved client starts at 1 with the new psychologist. Held = over, not cancelled/no-show, real
+  payment rule, not note_waived not_paid. Test in tests/reports.test.ts.
+
 ## 2026-11-29 · Claude Code · A lead added by hand belongs to whoever added it
 
 - Aflah: if Akhila adds a lead, it's Akhila's. leads.add passes addedBy; capture gives the new (or reopened) lead to the
