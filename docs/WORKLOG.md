@@ -3,6 +3,13 @@
 Newest first. One entry per finished piece of work: date, agent, what changed, what is live, what is open.
 The website has its own log in the `mindlap-therapy` repo (`docs/WORKLOG.md`).
 
+## 2026-11-29 · Claude Code · Booking page: Change psychologist (same time)
+
+- Aflah: CCD were cancelling and rebooking to swap a psychologist. Booking page (upcoming, not started, with
+  bookings.reschedule) has a "Change psychologist" card listing only people who offer the service and are free at that
+  exact time (availability.slots excluding this booking). changePsychologistAction = bookings.reschedule with the same
+  start and the new staffId, so payment and history move as with any reschedule.
+
 ## 2026-11-29 · Claude Code · Session number on bookings; session count when booking
 
 - BookingDTO.sessionNo: which of the client's real sessions this is (cancelled/missed/unpaid-attempt/not_paid don't

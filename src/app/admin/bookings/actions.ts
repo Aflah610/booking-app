@@ -85,6 +85,18 @@ export async function rescheduleBookingAction(id: string, start: string, staffId
   });
 }
 
+/** Same day and time, another psychologist: the booking moves (payment and history go with it). */
+export async function changePsychologistAction(id: string, form: FormData) {
+  const me = await requireBookingChange(id, "bookings.reschedule");
+  await act(`/admin/bookings/${id}`, "Psychologist changed", async () => {
+    const b = await app().bookings.get(id);
+    const staffId = str(form, "staffId");
+    if (!staffId || staffId === b.staffId) throw new DomainError("invalid", "Choose another psychologist");
+    const moved = await app().bookings.reschedule(deskActor(me.id), id, { start: b.startsAt.toISOString(), staffId });
+    return `/admin/bookings/${moved.id}?ok=${encodeURIComponent(`Now with ${moved.staffName}, same time`)}`;
+  });
+}
+
 export async function cancelBookingAction(id: string, form: FormData) {
   const me = await requireBookingChange(id);
   await act(`/admin/bookings/${id}`, "Booking cancelled", () =>

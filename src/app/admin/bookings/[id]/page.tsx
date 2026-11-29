@@ -14,7 +14,7 @@ import { AutoSubmitForm } from "@/components/AutoSubmitForm";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/Shell";
 import { PaymentBadge, StatusBadge } from "@/components/StatusBadge";
-import { cancelBookingAction, markBookingAction, recordPaymentAction, removeDuplicatePaymentAction, manualMeetingAction, meetingAction, rescheduleBookingAction, setPaymentAction, updateBookingNotesAction, useCreditAction } from "../actions";
+import { cancelBookingAction, changePsychologistAction, markBookingAction, recordPaymentAction, removeDuplicatePaymentAction, manualMeetingAction, meetingAction, rescheduleBookingAction, setPaymentAction, updateBookingNotesAction, useCreditAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -55,6 +55,17 @@ export default async function BookingPage({
   const qr = paymentUrl ? await QRCode.toDataURL(paymentUrl, { width: 420, margin: 3, errorCorrectionLevel: "M" }) : null;
   const moving = canMove && sp.move === "1";
   const date = sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : isoDay(b.startsAt, tz);
+
+  // Change psychologist, same time: who else offers this service and is free then.
+  const swapTo = canMove && !started && !moving
+    ? await Promise.all([
+        staff.listBookableForService(b.serviceId),
+        availability
+          .slots({ serviceId: b.serviceId, from: b.startsAt, to: b.endsAt }, { mode: "staff", exclude: { bookingId: b.id } })
+          .then((r) => r.slots.find((x) => x.start.getTime() === b.startsAt.getTime())?.staffIds ?? [])
+          .catch(() => [] as string[]),
+      ]).then(([all, free]) => all.filter((p) => p.id !== b.staffId && free.includes(p.id)))
+    : [];
 
   const [people, slots] = moving
     ? await Promise.all([
@@ -247,6 +258,24 @@ export default async function BookingPage({
 
         <aside className="grid content-start gap-4">
           {canMove && !moving && <Link className="btn justify-center" href={moveHref(started ? isoDay(now, tz) : date)}>Reschedule</Link>}
+          {canMove && !started && !moving && (
+            <form action={changePsychologistAction.bind(null, b.id)} className="card grid gap-2 p-4">
+              <p className="font-semibold">Change psychologist</p>
+              <p className="text-xs text-zinc-600">Same day and time. The payment and booking history move with it.</p>
+              {swapTo.length ? (
+                <>
+                  <label className="sr-only" htmlFor="swap-staff">New psychologist</label>
+                  <select className="input" id="swap-staff" name="staffId" required defaultValue="">
+                    <option value="" disabled>Choose who is free then</option>
+                    {swapTo.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  </select>
+                  <button className="btn-ghost justify-center" type="submit">Change psychologist</button>
+                </>
+              ) : (
+                <p className="text-sm text-zinc-600">Nobody else who offers {b.serviceName} is free at this time. Use Reschedule to pick another time.</p>
+              )}
+            </form>
+          )}
           {started && b.status !== "cancelled" && (
             <div className="card grid gap-2 p-4">
               <p className="mb-1 text-sm text-zinc-600">What happened?</p>
