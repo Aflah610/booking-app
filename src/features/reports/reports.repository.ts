@@ -6,6 +6,12 @@ import { booking, client, service, staff } from "@/db/schema";
 
 export type ReportRange = { from: Date; to: Date; timeZone: string };
 
+/** A client whose therapy with a psychologist ended, and after how many sessions. */
+export type TherapyExit = {
+  staffId: string; staffName: string; clientId: string; clientName: string; clientNumber: number;
+  endedAt: Date; reason: "terminated" | "not_responding" | "quit"; note: string | null; sessions: number; lastSessionAt: Date | null;
+};
+
 /** One held session in a month, with its place among this psychologist's sessions with this client that month. */
 export type IncentiveSession = {
   staffId: string; staffName: string; clientId: string; clientName: string; clientNumber: number;
@@ -145,6 +151,29 @@ export function createReportsRepository(db: Db) {
           and b.note_waived is distinct from 'not_paid'
         order by st.name, c.name, b.starts_at`);
       return (rows.rows as IncentiveSession[]).map((x) => ({ ...x, startsAt: new Date(x.startsAt) }));
+    },
+
+    /**
+     * Clients whose therapy with a psychologist ended (End therapy) in the window: why, and how many sessions they had
+     * with that psychologist before stopping (held sessions in that period, as everywhere else).
+     */
+    async therapyExits(r: { from: Date; to: Date }): Promise<TherapyExit[]> {
+      const rows = await db.execute(sql`
+        select ct.staff_id as "staffId", st.name as "staffName", ct.client_id as "clientId", c.name as "clientName",
+          c.number as "clientNumber", ct.ends_at as "endedAt", ct.exit_reason as "reason", ct.exit_note as "note",
+          (select count(*)::int from booking b where b.client_id = ct.client_id and b.staff_id = ct.staff_id
+            and b.starts_at >= ct.starts_at and b.starts_at < ct.ends_at and b.ends_at <= ct.ends_at
+            and b.status not in ('cancelled', 'no_show') and not b.slot_released
+            and b.payment_status <> 'failed' and (b.payment_status <> 'pending' or b.source = 'staff')
+            and b.note_waived is distinct from 'not_paid') as sessions,
+          (select max(b.starts_at) from booking b where b.client_id = ct.client_id and b.staff_id = ct.staff_id
+            and b.status not in ('cancelled', 'no_show') and b.starts_at < ct.ends_at) as "lastSessionAt"
+        from client_therapist ct
+        join staff st on st.id = ct.staff_id
+        join client c on c.id = ct.client_id
+        where ct.exit_reason is not null and ct.ends_at >= ${r.from} and ct.ends_at < ${r.to}
+        order by st.name, ct.ends_at desc`);
+      return (rows.rows as TherapyExit[]).map((x) => ({ ...x, endedAt: new Date(x.endedAt), lastSessionAt: x.lastSessionAt ? new Date(x.lastSessionAt) : null }));
     },
 
     async exportClients() {

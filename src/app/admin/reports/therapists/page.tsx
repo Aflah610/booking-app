@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { app } from "@/features/container";
 import { PERIODS } from "@/features/performance/performance.dto";
-import { isPeriodKey } from "@/features/performance/performance.periods";
+import { isPeriodKey, periodWindow } from "@/features/performance/performance.periods";
+import { EXIT_REASONS, EXIT_REASON_LABEL, clientReference } from "@/features/clients/clients.dto";
+import { dayLabel } from "@/lib/format";
 import type { RetentionStep, TherapistReport } from "@/features/performance/performance.dto";
 import { RETENTION_STEPS } from "@/features/performance/kpis";
 import { requirePermission } from "@/lib/session";
@@ -60,6 +62,15 @@ export default async function TherapistPerformancePage({ searchParams }: { searc
   const { period } = await searchParams;
   const report = await app().performance.report({ period });
   const active = isPeriodKey(period) ? period : report.period;
+  const tz = (await app().settings.get()).timezone;
+  const exits = await app().reports.therapyExits(periodWindow(active, new Date()));
+  // Per psychologist: how many clients stopped for each reason, the average sessions before stopping, and who.
+  const byTherapist = new Map<string, { name: string; rows: typeof exits }>();
+  for (const x of exits) {
+    const t = byTherapist.get(x.staffId) ?? { name: x.staffName, rows: [] };
+    t.rows.push(x);
+    byTherapist.set(x.staffId, t);
+  }
 
   return (
     <>
@@ -93,6 +104,50 @@ export default async function TherapistPerformancePage({ searchParams }: { searc
           </tbody>
         </table>
       </div>
+
+      <section className="mt-8" aria-label="Clients who stopped">
+        <h2 className="text-lg font-semibold">Clients who stopped</h2>
+        <p className="mt-1 text-sm text-zinc-600">Recorded with End therapy on the client&apos;s page: why they stopped and after how many sessions with that psychologist.</p>
+        {byTherapist.size === 0 ? (
+          <p className="card mt-3 p-6 text-sm text-zinc-600">Nobody&apos;s therapy was ended in this period.</p>
+        ) : (
+          <div className="mt-3 grid gap-4">
+            {[...byTherapist.values()].map((t) => {
+              const avg = t.rows.reduce((n, x) => n + x.sessions, 0) / t.rows.length;
+              return (
+                <details key={t.name} className="card overflow-hidden" open>
+                  <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-3 px-5 py-4">
+                    <span className="font-semibold">{t.name}</span>
+                    <span className="flex flex-wrap gap-2 text-sm">
+                      {EXIT_REASONS.map((r) => {
+                        const n = t.rows.filter((x) => x.reason === r).length;
+                        return n ? <span key={r} className="badge">{EXIT_REASON_LABEL[r]}: {n}</span> : null;
+                      })}
+                      <span className="badge">avg {avg.toFixed(1)} sessions before stopping</span>
+                    </span>
+                  </summary>
+                  <div className="overflow-x-auto border-t border-zinc-100">
+                    <table className="table">
+                      <thead><tr><th>Client</th><th className="text-right">Sessions before stopping</th><th>Last session</th><th>Ended</th><th>Reason</th></tr></thead>
+                      <tbody>
+                        {t.rows.map((x) => (
+                          <tr key={`${x.clientId}-${x.endedAt.toISOString()}`}>
+                            <td><Link className="font-medium hover:underline" href={`/admin/clients/${x.clientId}`}>{x.clientName}</Link> <span className="font-mono text-xs text-zinc-500">{clientReference(x.clientNumber)}</span></td>
+                            <td className="text-right tabular-nums">{x.sessions}</td>
+                            <td className="whitespace-nowrap text-zinc-600">{x.lastSessionAt ? dayLabel(x.lastSessionAt, tz) : "–"}</td>
+                            <td className="whitespace-nowrap text-zinc-600">{dayLabel(x.endedAt, tz)}</td>
+                            <td>{EXIT_REASON_LABEL[x.reason]}{x.note && <span className="block text-xs text-zinc-500">{x.note}</span>}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       <details className="mt-4 text-sm text-zinc-600">
         <summary className="cursor-pointer text-zinc-500">How this is worked out</summary>

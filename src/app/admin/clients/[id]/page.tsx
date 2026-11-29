@@ -3,14 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { app } from "@/features/container";
 import { clientStatus, type ClientStatus } from "@/features/clients/client-status";
-import { clientAge, clientReference, type ClientDTO } from "@/features/clients/clients.dto";
+import { clientAge, clientReference, EXIT_REASONS, EXIT_REASON_LABEL, type ClientDTO } from "@/features/clients/clients.dto";
 import { isDomainError } from "@/features/shared/errors";
 import { allowed, isFrontDesk } from "@/lib/session";
 import { requireClientAccess } from "@/lib/client-access";
 import { BookingRow } from "@/components/BookingRow";
 import { ClientCredits } from "@/components/ClientCredits";
 import { Notice } from "@/components/Notice";
-import { assignTherapistAction } from "../../actions";
+import { assignTherapistAction, endTherapyAction } from "../../actions";
 import { RiskBadge, StatusBadge } from "@/components/CaseBadges";
 import type { CaseHistoryService } from "@/features/case-history/case-history.service";
 import { LABEL } from "@/features/case-history/choices";
@@ -221,6 +221,27 @@ export default async function ClientPage({
               </form>
             </details>}
 
+            {current && manages && (
+              <details className="mt-3">
+                <summary className="cursor-pointer text-sm text-zinc-600 hover:text-black">End therapy</summary>
+                <form action={endTherapyAction.bind(null, id)} className="mt-3 grid gap-3">
+                  <div>
+                    <label className="label" htmlFor="exitReason">Why</label>
+                    <select className="input" id="exitReason" name="exitReason" required defaultValue="">
+                      <option value="" disabled>Choose</option>
+                      {EXIT_REASONS.map((r) => <option key={r} value={r}>{EXIT_REASON_LABEL[r]}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="label" htmlFor="exitNote">Note (optional)</label>
+                    <input className="input" id="exitNote" name="exitNote" maxLength={500} placeholder="e.g. moved abroad, cost" />
+                  </div>
+                  <p className="text-xs text-zinc-500">Ends {current.staffName}&apos;s period with this client and counts in Reports &gt; Therapist performance.</p>
+                  <div><button className="btn-ghost" type="submit">End therapy</button></div>
+                </form>
+              </details>
+            )}
+
             {previous.length > 0 && (
               <div className="mt-6">
                 <p className="mb-2.5 text-xs text-zinc-500">Previously</p>
@@ -229,6 +250,7 @@ export default async function ClientPage({
                     <li key={p.id}>
                       <p className="text-sm font-medium">{p.staffName}{!p.staffActive && <span className="font-normal text-zinc-500"> · former staff</span>}</p>
                       <p className="text-sm text-zinc-600">{dateLabel(p.startsAt, tz)} – {p.endsAt ? dateLabel(p.endsAt, tz) : "now"} · {p.sessions} session{p.sessions === 1 ? "" : "s"}</p>
+                      {p.exitReason && <p className="text-sm text-zinc-600">Ended: {EXIT_REASON_LABEL[p.exitReason as keyof typeof EXIT_REASON_LABEL]}{p.exitNote ? ` (${p.exitNote})` : ""}</p>}
                       {p.replacedBy && (
                         <p className="text-sm text-zinc-600">
                           Reassigned{p.replacedBy.assignedByName ? ` by ${p.replacedBy.assignedByName}` : ""}{p.replacedBy.reason ? `: ${p.replacedBy.reason}` : ""}

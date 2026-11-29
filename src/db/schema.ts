@@ -306,6 +306,9 @@ export const clientTherapist = pgTable("client_therapist", {
   endsAt: timestamp("ends_at", { withTimezone: true }),
   assignedBy: uuid("assigned_by").references(() => staff.id, { onDelete: "set null" }),
   reason: text("reason"),
+  /** Set when therapy ends (not a move to someone else): terminated, not responding or quit. */
+  exitReason: text("exit_reason").$type<"terminated" | "not_responding" | "quit">(),
+  exitNote: text("exit_note"),
   createdAt: createdAt(),
 }, (t) => [
   // A client has at most one current therapist, even when two people reassign at the same moment.

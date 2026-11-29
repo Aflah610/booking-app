@@ -277,6 +277,13 @@ export async function deleteClientAction(clientId: string, form: FormData) {
   });
 }
 
+export async function endTherapyAction(clientId: string, form: FormData) {
+  const me = await requirePermission("clients.view");
+  await act(`/admin/clients/${clientId}`, "Therapy ended", () =>
+    app().clients.endTherapy({ staffId: me.id }, clientId, { reason: str(form, "exitReason"), note: optional(form, "exitNote") }),
+  );
+}
+
 export async function mergeClientAction(clientId: string, form: FormData) {
   const me = await requirePermission("clients.delete");
   await act(`/admin/clients/${clientId}/edit`, "Merged", async () => {

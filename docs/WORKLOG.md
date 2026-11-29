@@ -3,6 +3,15 @@
 Newest first. One entry per finished piece of work: date, agent, what changed, what is live, what is open.
 The website has its own log in the `mindlap-therapy` repo (`docs/WORKLOG.md`).
 
+## 2026-11-29 · Claude Code · End therapy with a reason; "Clients who stopped" in Therapist performance
+
+- Client page (clients.view: admin, manager, CCD): "End therapy" with Why (Terminated / Client not responding /
+  Client quit) and an optional note. clients.endTherapy closes the current client_therapist period with exit_reason
+  and exit_note (migration 0057). "Previously" shows the ending.
+- Reports > Therapist performance: "Clients who stopped" for the chosen period: per psychologist the count per reason
+  and average sessions before stopping; per client sessions with that psychologist, last session, ended, reason.
+  reports.therapyExits. Test in tests/reports.test.ts.
+
 ## 2026-11-29 · Claude Code · Reports > Incentives (admins)
 
 - Aflah: from a psychologist's 4th session with the same client in a month, each session earns an incentive (count

@@ -98,9 +98,21 @@ export type TherapistPeriodDTO = {
   endsAt: Date | null;
   assignedByName: string | null;
   reason: string | null;
+  /** Why therapy ended with this therapist (not a move), and a note. */
+  exitReason: "terminated" | "not_responding" | "quit" | null;
+  exitNote: string | null;
   /** Completed sessions with this therapist during the period. */
   sessions: number;
 };
 
 /** Contact details a booking request carries; matched to an existing client by phone. */
 export type ClientContact = { name: string; phoneE164: string; email: string | null; whatsappOptIn: boolean };
+
+/** Why therapy ended with a psychologist. */
+export const EXIT_REASONS = ["terminated", "not_responding", "quit"] as const;
+export type ExitReason = (typeof EXIT_REASONS)[number];
+export const EXIT_REASON_LABEL: Record<ExitReason, string> = {
+  terminated: "Terminated",
+  not_responding: "Client not responding",
+  quit: "Client quit",
+};

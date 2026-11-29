@@ -26,6 +26,9 @@ export function createReportsService({ reportsRepo, settingsRepo }: { reportsRep
   return {
     range,
 
+    /** Clients whose therapy ended in this window, with the reason and their session count. */
+    therapyExits: (window: { from: Date; to: Date }) => reportsRepo.therapyExits(window),
+
     /** Sessions of a month (YYYY-MM, the firm's clock), numbered per psychologist and client: 4th and later earn the incentive. */
     async incentives(month: string) {
       const { timezone } = await settingsRepo.get();

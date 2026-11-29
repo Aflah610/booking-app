@@ -244,6 +244,16 @@ export function createClientsRepository(db: Db) {
       });
     },
 
+    /** Ends the client's current psychologist period with why (no new psychologist). False when there was none. */
+    endTherapy(clientId: string, v: { reason: "terminated" | "not_responding" | "quit"; note: string | null; at: Date }, audit: AuditEntry) {
+      return db.transaction(async (tx) => {
+        const rows = await tx.update(clientTherapist).set({ endsAt: v.at, exitReason: v.reason, exitNote: v.note })
+          .where(and(eq(clientTherapist.clientId, clientId), isNull(clientTherapist.endsAt))).returning({ id: clientTherapist.id });
+        if (rows.length) await writeAudit(tx, audit);
+        return rows.length > 0;
+      });
+    },
+
     /**
      * Moves everything of `fromId` onto `intoId` (bookings, payments, credits, wallet, case history, psychologists,
      * leads, chats, follow-ups), fills the kept record's blanks from the other, and puts the other in the Bin.
@@ -374,6 +384,8 @@ export function createClientsRepository(db: Db) {
           endsAt: clientTherapist.endsAt,
           assignedByName: assigner.name,
           reason: clientTherapist.reason,
+          exitReason: clientTherapist.exitReason,
+          exitNote: clientTherapist.exitNote,
           // Written out in full for the same reason as the booking count in list().
           sessions: sql<number>`(select count(*)::int from booking b where b.client_id = client_therapist.client_id and b.staff_id = client_therapist.staff_id
             and (b.status = 'completed' or (b.status = 'upcoming' and b.ends_at <= now())) and b.starts_at >= client_therapist.starts_at and (client_therapist.ends_at is null or b.starts_at < client_therapist.ends_at))`,

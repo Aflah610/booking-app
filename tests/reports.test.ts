@@ -103,3 +103,24 @@ describe("incentive sessions", () => {
     expect(await c.reports.incentives("2026-10")).toEqual([]);
   });
 });
+
+describe("clients who stopped", () => {
+  it("records why therapy ended and how many sessions came before", async () => {
+    const svc = await c.catalog.create({}, { name: "Therapy", durationMin: 60 });
+    const asha = await c.staff.create({}, { name: "Asha", email: "asha-exit@firm.test" });
+    await c.staff.setServices({}, asha.id, [svc.id]);
+    await c.schedules.setWeeklyHours({}, asha.id, everyDay);
+    const before = at("2026-08-25T08:00");
+    const ravi = { name: "Ravi", phone: "98765 71000" };
+    let clientId = "";
+    for (const day of ["01", "08"]) {
+      clientId = (await c.bookings.create(desk, { serviceId: svc.id, staffId: asha.id, start: at(`2026-09-${day}T10:00`), client: ravi }, { now: before })).booking.clientId;
+    }
+    await c.clients.assignTherapist({}, clientId, { staffId: asha.id }, at("2026-08-30T08:00"));
+    const ended = at("2026-09-20T08:00");
+    await c.clients.endTherapy({}, clientId, { reason: "quit", note: "Cost" }, ended);
+    const rows = await c.reports.therapyExits({ from: at("2026-09-01T00:00"), to: at("2026-10-01T00:00") });
+    expect(rows).toMatchObject([{ staffId: asha.id, clientId, reason: "quit", note: "Cost", sessions: 2 }]);
+    await expect(c.clients.endTherapy({}, clientId, { reason: "quit" }, ended)).rejects.toMatchObject({ code: "conflict" });
+  });
+});

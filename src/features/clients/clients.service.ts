@@ -1,7 +1,7 @@
 import type { Actor } from "@/features/audit/audit.types";
 import { DomainError } from "@/features/shared/errors";
 import { isUuid } from "@/features/shared/validation";
-import { clientReference, mchCodeNumber, type ClientDirectoryFilters, type ClientDTO } from "./clients.dto";
+import { clientReference, EXIT_REASONS, mchCodeNumber, type ClientDirectoryFilters, type ClientDTO, type ExitReason } from "./clients.dto";
 import type { ClientsRepository } from "./clients.repository";
 import { assignTherapistInput, clientCreateInput, clientProfileInput, clientUpdateInput } from "./clients.schemas";
 
@@ -80,6 +80,18 @@ export function createClientsService({ clientsRepo }: { clientsRepo: ClientsRepo
       }
       // Personal data: the audit row keeps the client number, not the name.
       await clientsRepo.bin(id, actor.staffId ?? null, now, { actor, action: "bin", entity: "client", entityId: id, details: { number: c.number } });
+      return c;
+    },
+
+    /** Therapy has ended with the current psychologist: terminated, client not responding, or client quit. */
+    async endTherapy(actor: Actor, clientId: string, input: { reason: string; note?: string | null }, now = new Date()) {
+      const c = await get(clientId);
+      if (!(EXIT_REASONS as readonly string[]).includes(input.reason)) throw new DomainError("invalid", "Choose why therapy ended");
+      const note = input.note?.trim().slice(0, 500) || null;
+      const ended = await clientsRepo.endTherapy(clientId, { reason: input.reason as ExitReason, note, at: now }, {
+        actor, action: "end_therapy", entity: "client", entityId: clientId, details: { number: c.number, reason: input.reason },
+      });
+      if (!ended) throw new DomainError("conflict", "This client has no current psychologist");
       return c;
     },
 
