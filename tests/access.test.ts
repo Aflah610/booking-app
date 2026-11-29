@@ -112,7 +112,8 @@ describe("pending case notes", () => {
     const cancelled = await book(asha.id, "2026-10-26T10:00", "98765 00002");
     await c.bookings.cancel({ mode: "staff" }, cancelled.id, { reason: "Client unwell" }, { now: at("2026-10-25T09:00") });
     expect(await c.caseHistory.pendingNotes(mona, {}, at("2026-10-28T12:00"))).toEqual([]);
-    await expect(c.caseHistory.pendingNotes(sana)).rejects.toMatchObject({ code: "forbidden" });
+    // Coordinators see the list too (they mark sessions that didn't happen), never the notes.
+    expect(await c.caseHistory.pendingNotes(sana, {}, at("2026-10-28T12:00"))).toEqual([]);
   });
 });
 

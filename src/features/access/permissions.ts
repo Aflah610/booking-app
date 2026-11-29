@@ -109,7 +109,7 @@ export const DEFAULT_PERMISSIONS: Record<AccessRole, ReadonlySet<Permission>> = 
   ]),
   psychologist: new Set<Permission>(["clients.own", "followups.own", "casenotes.write"]),
   bde: new Set<Permission>(["leads.own", "clients.contact"]),
-  ccd: new Set<Permission>(["bookings.all", "availability.manage", "bookings.create", "bookings.reschedule", "clients.view", "clients.contact", "followups.all", "packages.sell"]),
+  ccd: new Set<Permission>(["bookings.all", "availability.manage", "bookings.create", "bookings.reschedule", "clients.view", "clients.contact", "followups.all", "packages.sell", "casenotes.pending"]),
 };
 
 /** For staff saved before access roles existed, or added without one. */

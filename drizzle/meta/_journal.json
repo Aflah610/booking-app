@@ -372,6 +372,13 @@
       "when": 1794919709468,
       "tag": "0052_ccd_own_leads",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1794919769468,
+      "tag": "0053_ccd_pending_notes",
+      "breakpoints": true
     }
   ]
 }

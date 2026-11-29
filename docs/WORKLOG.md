@@ -3,6 +3,11 @@
 Newest first. One entry per finished piece of work: date, agent, what changed, what is live, what is open.
 The website has its own log in the `mindlap-therapy` repo (`docs/WORKLOG.md`).
 
+## 2026-11-29 · Claude Code · CCD can open Pending case notes
+
+- Aflah: coordinators mark sessions as "Not held". ccd default permissions gain casenotes.pending, and migration 0053
+  sets it on the live role (Roles & access). The page lists sessions without a note, never note contents.
+
 ## 2026-11-29 · Claude Code · Pending case notes: "Not held" for sessions that didn't happen
 
 - Each row on /admin/case-histories/pending has "Who missed it?" (client didn't come / psychologist couldn't attend)
