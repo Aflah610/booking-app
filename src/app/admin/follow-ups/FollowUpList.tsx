@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { REQUEST_STATUS_LABEL, type FollowUpListItem } from "@/features/follow-up-desk/follow-up-desk.dto";
 import { dayLabel, timeLabel } from "@/lib/format";
+import { KeepScroll } from "./KeepScroll";
 
 export const FOLLOW_UP_VIEWS = { open: "Open", closed: "Booked or declined", all: "All" } as const;
 export type FollowUpView = keyof typeof FOLLOW_UP_VIEWS;
@@ -71,7 +72,7 @@ export function FollowUpList({ rows, view, activeId, tz, showPsychologist, filte
           <button type="submit" className="rounded-md border border-zinc-200 px-2 py-0.5 text-xs hover:border-zinc-400">Show</button>
         </form>
       </div>
-      <ul className="min-h-0 flex-1 divide-y divide-zinc-100 overflow-y-auto">
+      <KeepScroll className="min-h-0 flex-1 divide-y divide-zinc-100 overflow-y-auto">
         {rows.length === 0 && <li className="px-4 py-10 text-center text-sm text-zinc-600">{filter.when === "any" ? "Nothing here." : "No follow-ups suggested for these dates."}</li>}
         {rows.map((r) => (
           <li key={r.id}>
@@ -98,7 +99,7 @@ export function FollowUpList({ rows, view, activeId, tz, showPsychologist, filte
             </Link>
           </li>
         ))}
-      </ul>
+      </KeepScroll>
     </div>
   );
 }

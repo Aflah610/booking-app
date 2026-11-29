@@ -3,6 +3,14 @@
 Newest first. One entry per finished piece of work: date, agent, what changed, what is live, what is open.
 The website has its own log in the `mindlap-therapy` repo (`docs/WORKLOG.md`).
 
+## 2026-11-29 · Claude Code · Follow-ups: Reschedule button; list keeps its scroll
+
+- Follow-up thread header: "Reschedule" between Update and Book session (bookings.reschedule): opens the booked
+  session of this follow-up if still upcoming, else the client's next real upcoming booking, at /admin/bookings/<id>?move=1.
+  Greyed out when there is none.
+- Follow-ups list (KeepScroll.tsx): remembers its scroll position in sessionStorage, so opening a client no longer
+  jumps the list back to the top.
+
 ## 2026-11-29 · Claude Code · End therapy with a reason; "Clients who stopped" in Therapist performance
 
 - Client page (clients.view: admin, manager, CCD): "End therapy" with Why (Terminated / Client not responding /

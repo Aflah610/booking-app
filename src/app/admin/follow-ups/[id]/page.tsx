@@ -33,6 +33,12 @@ export default async function FollowUpPage({ params, searchParams }: { params: P
   const tz = s.timezone;
   const closed = r.status === "booked" || r.status === "declined";
   const when = [r.suggestedOn && dateLabel(new Date(`${r.suggestedOn}T12:00:00Z`), "UTC"), r.partOfDay && PART_LABEL[r.partOfDay]].filter(Boolean).join(" · ");
+  // Reschedule: the session this follow-up booked if it's still to come, otherwise the client's next booked session.
+  const canMove = allowed(me, "bookings.reschedule");
+  const nextBooking = canMove
+    ? (r.bookingId ? await app().bookings.get(r.bookingId).then((b) => (b.status === "upcoming" && b.startsAt > new Date() ? b : null)).catch(() => null) : null)
+      ?? (await app().bookings.list({ view: "upcoming", clientId: r.clientId, limit: 1, confirmedOnly: true }))[0] ?? null
+    : null;
   const bookHref = `/admin/bookings/new?${new URLSearchParams({ client: r.clientId, staff: r.psychologistId, ...(r.suggestedOn ? { date: r.suggestedOn } : {}) })}`;
 
   return (
@@ -69,6 +75,11 @@ export default async function FollowUpPage({ params, searchParams }: { params: P
               ) : (
                 <span className="badge">{REQUEST_STATUS_LABEL[r.status]}</span>
               )}
+              {canMove && (nextBooking ? (
+                <Link className="btn-ghost text-sm" href={`/admin/bookings/${nextBooking.id}?move=1`} title={`Move the session on ${dayLabel(nextBooking.startsAt, tz)}`}>Reschedule</Link>
+              ) : (
+                <span className="btn-ghost cursor-not-allowed text-sm opacity-50" title="No upcoming session to move">Reschedule</span>
+              ))}
               {r.bookingId ? (
                 <Link className="btn-ghost text-sm" href={`/admin/bookings/${r.bookingId}`}>View booking</Link>
               ) : (
