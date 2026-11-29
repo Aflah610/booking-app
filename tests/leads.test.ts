@@ -226,7 +226,9 @@ describe("online and offline", () => {
     await c.access.setRole({ staffId: akhila.id, accessRole: "admin" }, "ccd", [...DEFAULT_PERMISSIONS.ccd, "leads.own"]);
     const added = await c.leads.add(asViewer(akhila), { name: "Walk-in", phone: "98300 00001" });
     expect(added.assignedTo).toBe(akhila.id);
-    const byLumi = await c.leads.add(asViewer(lumi), { name: "Caller", phone: "98300 00002" });
+    // Signed in, a coordinator carries the role's saved permissions (Roles & access), which now include leads.own.
+    const lumiSignedIn = { id: lumi.id, accessRole: lumi.accessRole, permissions: new Set([...DEFAULT_PERMISSIONS.ccd, "leads.own" as const]) };
+    const byLumi = await c.leads.add(lumiSignedIn, { name: "Caller", phone: "98300 00002" });
     expect(byLumi.assignedTo).toBe(lumi.id);
   });
 
