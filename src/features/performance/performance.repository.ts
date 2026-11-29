@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { booking, client, service, staff } from "@/db/schema";
 import type { SessionFact, SessionLabel } from "./performance.dto";
@@ -10,13 +10,21 @@ export function createPerformanceRepository(db: Db) {
     /**
      * Every booking that counts toward someone's treatment. A client's Nth session needs their whole history with that therapist,
      * so this is not limited to the window; the calculator trims it. Cancelled bookings (a moved session's original too),
-     * no-shows and slots given back after a failed payment are left out.
+     * no-shows, unpaid bookings and slots given back after a failed payment are left out.
      */
     async sessionFacts(staffId?: string): Promise<SessionFact[]> {
       const rows = await db
         .select({ id: booking.id, staffId: booking.staffId, clientId: booking.clientId, startsAt: booking.startsAt, endsAt: booking.endsAt, status: booking.status })
         .from(booking)
-        .where(and(inArray(booking.status, ["upcoming", "completed"]), eq(booking.slotReleased, false), staffId ? eq(booking.staffId, staffId) : undefined));
+        .where(and(
+          inArray(booking.status, ["upcoming", "completed"]),
+          eq(booking.slotReleased, false),
+          // Real sessions only: paid, or free / covered by a package. Unpaid website attempts, unpaid desk bookings and
+          // sessions marked "client didn't pay" don't count.
+          inArray(booking.paymentStatus, ["paid", "not_required"]),
+          sql`${booking.noteWaived} is distinct from 'not_paid'`,
+          staffId ? eq(booking.staffId, staffId) : undefined,
+        ));
       return rows.map((r) => ({ ...r, status: r.status === "completed" ? "completed" : "upcoming" }));
     },
 

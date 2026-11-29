@@ -24,6 +24,13 @@ export async function postFollowUpMessageAction(id: string, form: FormData) {
   await act(`/admin/follow-ups/${id}`, "Sent", () => app().followUps.post(me, id, { body: str(form, "body") }));
 }
 
+export async function rescheduleFollowUpAction(id: string, form: FormData) {
+  const me = await requireStaff();
+  await act(`/admin/follow-ups/${id}`, "Rescheduled", () =>
+    app().followUps.reschedule(me, id, { suggestedOn: str(form, "suggestedOn"), partOfDay: str(form, "partOfDay") || null }),
+  );
+}
+
 export async function setFollowUpStatusAction(id: string, form: FormData) {
   const me = await requireStaff();
   await act(`/admin/follow-ups/${id}`, "Status updated", () => app().followUps.setStatus(me, id, { status: str(form, "status") }));

@@ -140,6 +140,14 @@ export function createFollowUpDeskRepository(db: Db) {
         .onConflictDoUpdate({ target: [followUpRead.requestId, followUpRead.staffId], set: { readAt: sql`greatest(${followUpRead.readAt}, excluded.read_at)` } });
     },
 
+    /** A new suggested day (and part of day) for an open follow-up. */
+    setSuggestion(id: string, data: { suggestedOn: string; partOfDay: PartOfDay | null }, audit: AuditEntry) {
+      return db.transaction(async (tx) => {
+        await tx.update(followUpRequest).set(data).where(eq(followUpRequest.id, id));
+        await writeAudit(tx, audit);
+      });
+    },
+
     setStatus(id: string, data: { status: RequestStatus; closedAt: Date | null; bookingId?: string | null }, audit: AuditEntry) {
       return db.transaction(async (tx) => {
         await tx.update(followUpRequest).set(data).where(eq(followUpRequest.id, id));

@@ -8,7 +8,7 @@ import { dateLabel, dayLabel, isoDay, phoneLabel, timeLabel } from "@/lib/format
 import { allowed, requireStaff } from "@/lib/session";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { Notice } from "@/components/Notice";
-import { postFollowUpMessageAction, setFollowUpStatusAction } from "../actions";
+import { postFollowUpMessageAction, rescheduleFollowUpAction, setFollowUpStatusAction } from "../actions";
 import { FOLLOW_UP_VIEWS, FollowUpList, dateFilter, type FollowUpView } from "../FollowUpList";
 
 export const dynamic = "force-dynamic";
@@ -75,11 +75,24 @@ export default async function FollowUpPage({ params, searchParams }: { params: P
               ) : (
                 <span className="badge">{REQUEST_STATUS_LABEL[r.status]}</span>
               )}
-              {canMove && (nextBooking ? (
+              {nextBooking ? (
                 <Link className="btn-ghost text-sm" href={`/admin/bookings/${nextBooking.id}?move=1`} title={`Move the session on ${dayLabel(nextBooking.startsAt, tz)}`}>Reschedule</Link>
-              ) : (
-                <span className="btn-ghost cursor-not-allowed text-sm opacity-50" title="No upcoming session to move">Reschedule</span>
-              ))}
+              ) : !closed && (
+                // Nothing booked yet: rescheduling moves the suggested day.
+                <details className="relative">
+                  <summary className="btn-ghost cursor-pointer list-none text-sm">Reschedule</summary>
+                  <form action={rescheduleFollowUpAction.bind(null, r.id)} className="card absolute right-0 z-20 mt-2 grid w-64 gap-2 p-3 shadow-lg">
+                    <label className="label !mb-0" htmlFor="suggestedOn">New day</label>
+                    <input className="input" id="suggestedOn" name="suggestedOn" type="date" required defaultValue={r.suggestedOn ?? ""} />
+                    <label className="label !mb-0" htmlFor="partOfDay">Time of day</label>
+                    <select className="input" id="partOfDay" name="partOfDay" defaultValue={r.partOfDay ?? ""}>
+                      <option value="">Any time</option>
+                      {PARTS_OF_DAY.map((p) => <option key={p} value={p}>{PART_LABEL[p]}</option>)}
+                    </select>
+                    <button className="btn text-sm" type="submit">Save new day</button>
+                  </form>
+                </details>
+              )}
               {r.bookingId ? (
                 <Link className="btn-ghost text-sm" href={`/admin/bookings/${r.bookingId}`}>View booking</Link>
               ) : (

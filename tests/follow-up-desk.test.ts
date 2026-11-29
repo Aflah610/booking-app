@@ -114,6 +114,15 @@ describe("completed-session eligibility", () => {
     expect(item.lastService).toBeTruthy();
   });
 
+  it("reschedules a follow-up to another day and says so in the thread", async () => {
+    const { asha, ravi, ask } = await setup();
+    const id = await ask(v(asha), ravi);
+    await c.followUps.reschedule(v(asha), id, { suggestedOn: "2026-09-14", partOfDay: "morning" }, at("2026-09-04T09:00"));
+    const { request, messages } = await c.followUps.open(v(asha), id);
+    expect(request).toMatchObject({ suggestedOn: "2026-09-14", partOfDay: "morning" });
+    expect(messages.at(-1)?.body).toContain("Rescheduled");
+  });
+
   it("filters follow-ups by the suggested day", async () => {
     const { asha, ravi, ask } = await setup();
     const id = await ask(v(asha), ravi); // suggested for 2026-09-10

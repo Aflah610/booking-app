@@ -2,7 +2,7 @@ import type { BookingEvent } from "@/features/bookings/bookings.dto";
 import { DomainError } from "@/features/shared/errors";
 import { isUuid } from "@/features/shared/validation";
 import { can, type AccessRole } from "@/features/access/permissions";
-import { OPEN_REQUEST_STATUSES, type DeskViewer, type FollowUpRequestDTO, type RequestStatus } from "./follow-up-desk.dto";
+import { OPEN_REQUEST_STATUSES, PARTS_OF_DAY, type DeskViewer, type FollowUpRequestDTO, type PartOfDay, type RequestStatus } from "./follow-up-desk.dto";
 import type { FollowUpDeskRepository } from "./follow-up-desk.repository";
 import { messageInput, requestInput, statusInput } from "./follow-up-desk.schemas";
 
@@ -89,6 +89,23 @@ export function createFollowUpDeskService({ deskRepo, clinicianRoles }: {
       await deskRepo.setStatus(id, { status, closedAt: closing ? now : null }, {
         actor: { staffId: viewer.id }, action: "set_status", entity: "follow_up_request", entityId: id, details: { status, previousStatus: current.status },
       });
+    },
+
+    /**
+     * Moves an open follow-up to another day (nothing is booked yet). Anyone in the thread may; the change is posted in
+     * the thread so the psychologist and coordinators both see it.
+     */
+    async reschedule(viewer: DeskViewer, id: string, input: { suggestedOn: string; partOfDay?: string | null }, now = new Date()) {
+      const current = await get(viewer, id);
+      if (!OPEN_REQUEST_STATUSES.includes(current.status)) throw new DomainError("conflict", "This follow-up is closed");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(input.suggestedOn)) throw new DomainError("invalid", "Choose the new day");
+      const part = input.partOfDay && (PARTS_OF_DAY as readonly string[]).includes(input.partOfDay) ? (input.partOfDay as PartOfDay) : null;
+      await deskRepo.setSuggestion(id, { suggestedOn: input.suggestedOn, partOfDay: part }, {
+        actor: { staffId: viewer.id }, action: "reschedule", entity: "follow_up_request", entityId: id,
+        details: { from: current.suggestedOn, to: input.suggestedOn, partOfDay: part },
+      });
+      const day = new Date(`${input.suggestedOn}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+      await deskRepo.addMessage(id, viewer.id, `Rescheduled: now suggested for ${day}${part ? ` (${part})` : ""}.`, now);
     },
 
     clientsOf: (staffId?: string) => deskRepo.clientsOf(staffId),

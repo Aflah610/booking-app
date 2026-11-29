@@ -3,6 +3,14 @@
 Newest first. One entry per finished piece of work: date, agent, what changed, what is live, what is open.
 The website has its own log in the `mindlap-therapy` repo (`docs/WORKLOG.md`).
 
+## 2026-11-29 · Claude Code · Therapist performance counts paid sessions only; follow-up Reschedule always works
+
+- performance.repository sessionFacts: only paymentStatus paid / not_required and not note_waived not_paid (unpaid
+  website attempts and unpaid desk bookings no longer inflate sessions and retention).
+- Follow-up Reschedule: with a booked upcoming session it opens that booking to move (as before); with none it opens a
+  small form to move the follow-up's suggested day and part of day (followUps.reschedule, posts "Rescheduled: ..."
+  in the thread). Test in tests/follow-up-desk.test.ts.
+
 ## 2026-11-29 · Claude Code · Follow-ups: Reschedule button; list keeps its scroll
 
 - Follow-up thread header: "Reschedule" between Update and Book session (bookings.reschedule): opens the booked
