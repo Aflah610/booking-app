@@ -191,7 +191,8 @@ describe("the list", () => {
     // Found by the client ID as staff write it, with or without the leading zeros.
     const number = (await c.clients.get(desk.clientId)).number;
     for (const q of [`ML-CL-${String(number).padStart(5, "0")}`, String(number).padStart(5, "0"), String(number)]) {
-      expect((await c.caseHistory.list(lead, { q })).map((r) => r.clientId)).toEqual([desk.clientId]);
+      // (Digits also match phone numbers, so other people can appear too; this client must be among them.)
+      expect((await c.caseHistory.list(lead, { q })).map((r) => r.clientId)).toContain(desk.clientId);
     }
     // Once the website booking is paid, they appear too.
     await db.execute(sql`update booking set payment_status = 'paid' where id = ${unpaid.id}`);
