@@ -43,6 +43,8 @@ export const bookingListQuery = z.object({
   paymentStatus: z.enum(["pending", "paid", "failed", "not_required"]).nullish(),
   /** "has": the client still has package sessions left (not expired); "none": they have none. */
   packageBalance: z.enum(["has", "none"]).nullish(),
+  /** Free text: client name, email, phone, client ID or booking ID. */
+  search: z.string().trim().max(100).nullish(),
   from: z.coerce.date().nullish(),
   to: z.coerce.date().nullish(),
   limit: z.coerce.number().int().min(1).max(500).default(100),

@@ -136,6 +136,7 @@ export function createBookingsService(deps: {
         serviceId: q.serviceId,
         paymentStatus: q.paymentStatus,
         packageBalance: q.packageBalance,
+        search: q.search || null,
         from: q.from ?? v.from,
         to: q.to ?? v.to,
         order: v.order,

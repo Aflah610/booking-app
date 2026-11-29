@@ -50,6 +50,19 @@ describe("finding an existing client", () => {
     expect(count((await c.clients.list({ q: "Ravi", limit: 1 }))[0])).toBe(2);
     expect(count((await c.clients.directory({ q: "Ravi" }))[0])).toBe(2);
     expect(count((await c.clients.directory({ q: "Meena" }))[0])).toBe(0);
+    // Bookings search: name, phone in any format, client ID and booking ID.
+    const raviClient = (await c.clients.list({ q: "Ravi", limit: 1 }))[0];
+    const raviBookings = await c.bookings.list({ view: "all", clientId: raviClient.id });
+    const id = `ML-CL-${String(raviClient.number).padStart(5, "0")}`;
+    for (const q of ["ravi", "98765 43210", "+919876543210", id, String(raviClient.number)]) {
+      const found = (await c.bookings.list({ view: "all", search: q })).map((b) => b.id);
+      for (const b of raviBookings) expect(found).toContain(b.id);
+    }
+    const one = raviBookings[0];
+    expect((await c.bookings.list({ view: "all", search: `BK-${String(one.number).padStart(5, "0")}` })).map((b) => b.id)).toContain(one.id);
+    expect(await c.bookings.list({ view: "all", search: "nobody like this" })).toEqual([]);
+    // The client picker finds them by client ID too.
+    expect((await c.clients.list({ q: id, limit: 5 })).map((x) => x.id)).toContain(raviClient.id);
   });
 
   it("works from a single letter: everyone with it in their name, phone or email, names starting with it first", async () => {

@@ -26,7 +26,7 @@ const PACKAGES = [["has", "Has sessions left"], ["none", "No sessions left"]] as
 const day = (v?: string) => (/^\d{4}-\d{2}-\d{2}$/.test(v ?? "") ? v : undefined);
 const oneOf = <T extends string>(list: readonly (readonly [T, string])[], v?: string) => list.find(([k]) => k === v)?.[0];
 
-type Params = { view?: string; staff?: string; service?: string; payment?: string; package?: string; from?: string; to?: string; error?: string; ok?: string };
+type Params = { view?: string; q?: string; staff?: string; service?: string; payment?: string; package?: string; from?: string; to?: string; error?: string; ok?: string };
 
 export default async function BookingsPage({ searchParams }: { searchParams: Promise<Params> }) {
   const me = await requireStaff();
@@ -62,6 +62,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
     serviceId,
     paymentStatus: payment,
     packageBalance,
+    search: sp.q?.trim() || null,
     from,
     to,
     limit: 200,
@@ -70,7 +71,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   }));
   const columns = resolveColumns(savedColumns, "bookings");
   const active = [serviceId, payment, packageBalance, fromDay, toDay, staffFilter && manager ? staffFilter : undefined].filter(Boolean).length;
-  const keep = { staff: staffFilter ?? "all", service: serviceId, payment, package: packageBalance, from: fromDay, to: toDay };
+  const keep = { q: sp.q?.trim() || undefined, staff: staffFilter ?? "all", service: serviceId, payment, package: packageBalance, from: fromDay, to: toDay };
   const link = (v: View) => `/admin/bookings?${new URLSearchParams({ view: v, ...Object.fromEntries(Object.entries(keep).filter(([, x]) => x)) as Record<string, string> })}`;
 
   return (
@@ -90,7 +91,15 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
               <Link key={v} href={link(v)} className={`tab ${v === view ? "tab-active" : ""}`}>{label}</Link>
             ))}
           </nav>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <form action="/admin/bookings" className="flex gap-2" role="search">
+              {/* A search looks through every booking, not just the open tab. */}
+              <input type="hidden" name="view" value={sp.q ? view : "all"} />
+              {Object.entries(keep).filter(([k, x]) => k !== "q" && x).map(([k, x]) => <input key={k} type="hidden" name={k} value={x as string} />)}
+              <input className="input w-64" name="q" defaultValue={sp.q ?? ""} placeholder="Name, phone, client or booking ID" aria-label="Search bookings" />
+              <button className="btn-ghost" type="submit">Search</button>
+              {sp.q && <Link className="btn-ghost" href={`/admin/bookings?view=${view}`}>Clear</Link>}
+            </form>
             <label htmlFor="show-filters" className={`btn-ghost cursor-pointer ${active > 0 ? "!border-black" : ""}`}>
               Filters{active > 0 ? ` · ${active}` : ""}
             </label>

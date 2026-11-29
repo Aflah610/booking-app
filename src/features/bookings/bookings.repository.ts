@@ -248,6 +248,26 @@ export async function markBookingPaid(tx: Tx, id: string, audit: AuditEntry, now
 
 }
 
+/**
+ * What staff type into the Bookings search: part of a name, email or phone (any spacing, with or without +91), a client
+ * ID (ML-CL-00355, 00355, 355) or a booking ID (BK-00059, 59, whatever the prefix).
+ */
+function searchWhere(raw: string): SQL {
+  const text = raw.trim();
+  const like = `%${text.replace(/[%_\\]/g, "\\$&")}%`;
+  const digits = text.replace(/\D/g, "");
+  const parts: SQL[] = [sql`${client.name} ilike ${like}`, sql`${client.email} ilike ${like}`, sql`${client.phoneE164} ilike ${like}`];
+  const clientRef = /^ML-?CL-?(\d+)$/i.exec(text.replace(/\s+/g, ""));
+  const bookingRef = /^[A-Za-z]{1,6}-?(\d+)$/.exec(text.replace(/\s+/g, ""));
+  // An ID is not a phone number: only free digits are looked for in phones.
+  if (digits.length >= 3 && !clientRef && !bookingRef) parts.push(sql`${client.phoneE164} like ${`%${digits}%`}`);
+  const n = (v: string) => Number(v);
+  if (clientRef) parts.push(sql`${client.number} = ${n(clientRef[1])}`);
+  else if (bookingRef) parts.push(sql`${booking.number} = ${n(bookingRef[1])}`);
+  else if (/^\d{1,9}$/.test(text)) parts.push(sql`${client.number} = ${n(text)}`, sql`${booking.number} = ${n(text)}`);
+  return sql`(${sql.join(parts, sql` or `)})`;
+}
+
 export function createBookingsRepository(db: Db) {
   const base = () =>
     db
@@ -318,6 +338,8 @@ export function createBookingsRepository(db: Db) {
       paymentStatus?: PaymentStatus | null;
       packageBalance?: "has" | "none" | null;
       phoneE164?: string | null;
+      /** Client name, email or phone, a client ID (ML-CL-00355, 00355, 355) or a booking ID (BK-00059, 59). */
+      search?: string | null;
       from?: Date | null;
       to?: Date | null;
       order?: "asc" | "desc";
@@ -335,6 +357,7 @@ export function createBookingsRepository(db: Db) {
           ? sql`${q.packageBalance === "has" ? sql`exists` : sql`not exists`} (select 1 from client_package cp where cp.client_id = ${booking.clientId} and cp.credits_left_milli > 0 and (cp.expires_at is null or cp.expires_at > now()))`
           : undefined,
         q.phoneE164 ? eq(client.phoneE164, q.phoneE164) : undefined,
+        q.search ? searchWhere(q.search) : undefined,
         q.from ? gte(booking.endsAt, q.from) : undefined,
         q.to ? lte(booking.startsAt, q.to) : undefined,
         // A client in the Bin is gone from every list.

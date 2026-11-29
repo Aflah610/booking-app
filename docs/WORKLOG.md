@@ -3,6 +3,15 @@
 Newest first. One entry per finished piece of work: date, agent, what changed, what is live, what is open.
 The website has its own log in the `mindlap-therapy` repo (`docs/WORKLOG.md`).
 
+## 2026-11-29 · Claude Code · Search fixes found by testing every search box
+
+- Tested Clients, Bookings, Case histories and the client picker with name, part name, case, client ID (ML-CL-00306,
+  00306, 306), phone in four formats and email.
+- Bookings had no search at all: added a box (searches all tabs) matching client name, email, phone (any format),
+  client ID or booking ID (BK-00059 / 59, any prefix). bookings.repository searchWhere; IDs don't also match phones.
+- Client picker (New booking, Register client) couldn't find a client by ID: clients.list matches client.number.
+- Case histories: email added (client ID with zeros fixed earlier). Tests in tests/client-search.test.ts.
+
 ## 2026-11-28 · Claude Code · Case histories: search by client ID with leading zeros
 
 - Searching "ML-CL-00725" or "00725" found nothing: the digits "00725" were compared with number::text "725".

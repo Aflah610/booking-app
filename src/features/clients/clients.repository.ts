@@ -138,7 +138,12 @@ export function createClientsRepository(db: Db) {
         .from(client)
         .where(and(
           isNull(client.deletedAt),
-          pattern ? or(ilike(client.name, pattern), ilike(client.phoneE164, pattern), ilike(client.phoneAsEntered, pattern), ilike(client.email, pattern), digits.length >= 3 ? ilike(client.phoneE164, like(digits)) : undefined) : undefined,
+          pattern ? or(
+            ilike(client.name, pattern), ilike(client.phoneE164, pattern), ilike(client.phoneAsEntered, pattern), ilike(client.email, pattern),
+            digits.length >= 3 ? ilike(client.phoneE164, like(digits)) : undefined,
+            // A client ID as staff write it: ML-CL-00306, 00306 or 306.
+            /^(ML-?CL-?)?\d{1,9}$/i.test((q ?? "").replace(/\s+/g, "")) ? eq(client.number, Number(digits)) : undefined,
+          ) : undefined,
           from ? gte(client.createdAt, from) : undefined,
           to ? lt(client.createdAt, to) : undefined,
         ))
