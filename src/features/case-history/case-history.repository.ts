@@ -293,6 +293,9 @@ export function createCaseHistoryRepository(db: Db) {
         .where(and(
           isNull(sessionNote.id),
           isNull(client.deletedAt),
+          // No note will come: marked so on the page, or the psychologist is Past staff.
+          isNull(booking.noteWaived),
+          eq(staff.active, true),
           eq(booking.slotReleased, false),
           sql`(${booking.paymentStatus} in ('paid', 'not_required') or ${booking.paymentDueAt} is null)`,
           inArray(booking.status, ["upcoming", "completed"]),

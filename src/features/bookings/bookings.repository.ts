@@ -484,6 +484,15 @@ export function createBookingsRepository(db: Db) {
       });
     },
 
+    /** Pending case notes: this held session's note will never come (the psychologist left, or the client didn't pay). */
+    async waiveNote(id: string, reason: "psychologist_left" | "not_paid", audit: AuditEntry) {
+      return db.transaction(async (tx) => {
+        const rows = await tx.update(booking).set({ noteWaived: reason }).where(eq(booking.id, id)).returning({ id: booking.id });
+        if (rows.length) await writeAudit(tx, audit);
+        return rows.length > 0;
+      });
+    },
+
     async setStatus(
       id: string,
       status: "completed" | "no_show" | "upcoming",

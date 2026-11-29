@@ -623,6 +623,8 @@ export const booking = pgTable("booking", {
   creditPaise: integer("credit_paise").notNull().default(0),
   /** Who missed a no-show appointment. Empty for older no-shows and for every other status. */
   noShowBy: noShowBy("no_show_by"),
+  /** Set from Pending case notes when no note will come: "psychologist_left" or "not_paid". Not a status change. */
+  noteWaived: text("note_waived").$type<"psychologist_left" | "not_paid">(),
   source: bookingSource("source").notNull(),
   isFollowUp: boolean("is_follow_up").notNull().default(false),
   followUpSource: text("follow_up_source").$type<"existing_client" | "staff" | null>(),

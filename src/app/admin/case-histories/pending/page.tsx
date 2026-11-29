@@ -96,11 +96,13 @@ export default async function PendingCaseNotesPage({ searchParams }: { searchPar
                     <td>
                       {/* The session never took place: mark it missed, so it needs no note and leaves this list. */}
                       <form action={sessionNotHeldAction.bind(null, p.bookingId)} className="flex items-center gap-1.5">
-                        <label className="sr-only" htmlFor={`by-${p.bookingId}`}>Who missed it</label>
+                        <label className="sr-only" htmlFor={`by-${p.bookingId}`}>Why there is no note</label>
                         <select id={`by-${p.bookingId}`} name="by" required defaultValue="" className="input w-auto py-1 text-xs">
-                          <option value="" disabled>Who missed it?</option>
+                          <option value="" disabled>Why no note?</option>
                           <option value="client">Client didn&apos;t come</option>
                           <option value="staff">Psychologist couldn&apos;t attend</option>
+                          <option value="not_paid">Client didn&apos;t pay</option>
+                          <option value="psychologist_left">Psychologist has left</option>
                         </select>
                         <button type="submit" className="btn-ghost whitespace-nowrap px-2 py-1 text-xs">Not held</button>
                       </form>

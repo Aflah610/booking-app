@@ -106,7 +106,8 @@ export async function assignInitialTherapist(
  */
 const SESSION_REAL = sql.raw(`not b.slot_released and b.payment_status <> 'failed' and (b.payment_status <> 'pending' or b.source = 'staff')`);
 /** Held: over, and neither cancelled nor missed. */
-const SESSION_DONE = sql`${SESSION_REAL} and b.status not in ('cancelled', 'no_show') and b.ends_at <= now()`;
+const SESSION_DONE = sql`${SESSION_REAL} and b.status not in ('cancelled', 'no_show') and b.ends_at <= now()
+  and b.note_waived is distinct from 'not_paid'`;
 const SESSION_UPCOMING = sql`${SESSION_REAL} and b.status = 'upcoming' and b.starts_at > now()`;
 
 export function createClientsRepository(db: Db) {

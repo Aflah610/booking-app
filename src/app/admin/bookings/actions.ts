@@ -105,8 +105,9 @@ export async function sessionNotHeldAction(id: string, form: FormData) {
   const me = await requireBookingAccess(id);
   const by = str(form, "by");
   await act("/admin/case-histories/pending", "Marked as not held. It no longer needs a note.", async () => {
-    if (by !== "client" && by !== "staff") throw new DomainError("invalid", "Choose who missed the session");
-    await app().bookings.markStatus(deskActor(me.id), id, "no_show", { noShowBy: by });
+    if (by === "psychologist_left" || by === "not_paid") await app().bookings.waiveNote(deskActor(me.id), id, by);
+    else if (by === "client" || by === "staff") await app().bookings.markStatus(deskActor(me.id), id, "no_show", { noShowBy: by });
+    else throw new DomainError("invalid", "Choose why there is no note");
     return `/admin/case-histories/pending?ok=${encodeURIComponent("Marked as not held. It no longer needs a note.")}`;
   });
 }

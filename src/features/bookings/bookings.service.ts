@@ -392,6 +392,14 @@ export function createBookingsService(deps: {
       return get(id);
     },
 
+    /** No session note will come for this past session: the psychologist has left, or the client didn't pay. */
+    async waiveNote(actor: BookingActor, id: string, reason: "psychologist_left" | "not_paid", opts: { now?: Date } = {}) {
+      const b = await get(id);
+      if (b.endsAt > (opts.now ?? new Date())) throw new DomainError("invalid", "Only a session that has ended can be cleared from Pending case notes");
+      await bookingsRepo.waiveNote(id, reason, { actor, action: "waive_note", entity: "booking", entityId: id, details: { reason } });
+      return get(id);
+    },
+
     /** After the start time, staff mark what happened. Undo puts it back to upcoming. */
     async markStatus(
       actor: BookingActor,

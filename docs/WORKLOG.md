@@ -3,6 +3,14 @@
 Newest first. One entry per finished piece of work: date, agent, what changed, what is live, what is open.
 The website has its own log in the `mindlap-therapy` repo (`docs/WORKLOG.md`).
 
+## 2026-11-29 · Claude Code · Pending notes: "psychologist has left" / "client didn't pay"; managers read case histories
+
+- Pending case notes: two more choices. "Psychologist has left" and "Client didn't pay" set booking.note_waived
+  (migration 0054, bookings.waiveNote; no status change) and drop the row. "Not paid" sessions don't count in sessions
+  done. Past staff's sessions are left out of the list automatically. Test in tests/access.test.ts.
+- Aflah: case histories visible to Akhila (manager). Migration 0055 sets manager casenotes.read_all on the live role
+  (Roles & access); the code default for managers stays off.
+
 ## 2026-11-29 · Claude Code · CCD can open Pending case notes
 
 - Aflah: coordinators mark sessions as "Not held". ccd default permissions gain casenotes.pending, and migration 0053

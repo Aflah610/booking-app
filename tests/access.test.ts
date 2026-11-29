@@ -105,6 +105,22 @@ describe("pending case notes", () => {
     expect(await c.caseHistory.pendingNotes(asha, {}, now)).toEqual([]);
   });
 
+  it("drops a session marked 'psychologist has left' or 'client didn't pay', and every session of Past staff", async () => {
+    const { asha, dev, mona, book } = await setup();
+    const now = at("2026-10-28T12:00");
+    const a = await book(asha.id, "2026-10-26T10:00", "98765 00011");
+    const b = await book(asha.id, "2026-10-26T12:00", "98765 00012");
+    const d = await book(dev.id, "2026-10-26T14:00", "98765 00013");
+    const ids = async () => (await c.caseHistory.pendingNotes(mona, {}, now)).map((p) => p.bookingId);
+    expect(await ids()).toEqual(expect.arrayContaining([a.id, b.id, d.id]));
+    await c.bookings.waiveNote({ mode: "staff" }, a.id, "psychologist_left", { now });
+    await c.bookings.waiveNote({ mode: "staff" }, b.id, "not_paid", { now });
+    expect(await ids()).not.toContain(a.id);
+    expect(await ids()).not.toContain(b.id);
+    await c.staff.update({}, dev.id, { name: "Dev", email: "dev@firm.test", accessRole: "psychologist", active: false, timezone: "Asia/Kolkata" });
+    expect(await ids()).not.toContain(d.id);
+  });
+
   it("ignores sessions before case notes moved here, cancelled sessions, and staff who don't write notes", async () => {
     const { asha, mona, book } = await setup();
     const sana = await person("Sana", { designation: "Consultation Coordinator" });
