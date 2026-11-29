@@ -33,7 +33,7 @@ export function createLeadsService({ leadsRepo, salesRoles }: {
     return row;
   }
 
-  async function capture(actor: Actor, input: CaptureInput, evenForClients: boolean): Promise<CaptureResult> {
+  async function capture(actor: Actor, input: CaptureInput, evenForClients: boolean, addedBy: string | null = null): Promise<CaptureResult> {
     const d = captureInput.parse(input);
     return leadsRepo.capture(
       {
@@ -47,6 +47,7 @@ export function createLeadsService({ leadsRepo, salesRoles }: {
         at: d.at ?? new Date(),
         evenForClients,
         salesRoles: await salesRoles(),
+        addedBy,
       },
       // The audit row says a lead was opened and for whom it is; the person's details stay on the client row.
       { actor, action: "create", entity: "lead" },
@@ -62,7 +63,7 @@ export function createLeadsService({ leadsRepo, salesRoles }: {
     /** Staff typing in a lead (a phone enquiry, a walk-in). Always opens one, assigned like any other. */
     async add(viewer: LeadViewer, input: Omit<CaptureInput, "source">): Promise<LeadDTO> {
       if (!canUseLeads(viewer)) throw new DomainError("forbidden", "Only sales executives, managers and admins can add leads");
-      const result = await capture({ staffId: viewer.id }, { ...input, source: "manual" }, true);
+      const result = await capture({ staffId: viewer.id }, { ...input, source: "manual" }, true, viewer.id);
       if (result.kind === "client") throw new DomainError("conflict", "This person is already a client");
       if (result.kind === "existing") throw new DomainError("conflict", `${result.lead.clientName} already has an open lead (${result.lead.assignedName ?? "not assigned"})`);
       return result.lead;

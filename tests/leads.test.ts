@@ -220,6 +220,16 @@ describe("online and offline", () => {
     expect(await c.leads.inTeam(asViewer(akhila))).toBe(true);
   });
 
+  it("gives a lead added by hand to the coordinator who added it, without using up a turn", async () => {
+    const lumi = await c.staff.create({}, { name: "Lumi", email: "lumi2@firm.test", designation: "Consultation Coordinator", accessRole: "ccd" });
+    const akhila = await c.staff.create({}, { name: "Akhila", email: "akhila2@firm.test", designation: "Consultation Coordinator", accessRole: "manager" });
+    await c.access.setRole({ staffId: akhila.id, accessRole: "admin" }, "ccd", [...DEFAULT_PERMISSIONS.ccd, "leads.own"]);
+    const added = await c.leads.add(asViewer(akhila), { name: "Walk-in", phone: "98300 00001" });
+    expect(added.assignedTo).toBe(akhila.id);
+    const byLumi = await c.leads.add(asViewer(lumi), { name: "Caller", phone: "98300 00002" });
+    expect(byLumi.assignedTo).toBe(lumi.id);
+  });
+
   it("goes back to taking turns once both are online again", async () => {
     const asha = await sales("Asha");
     const binu = await sales("Binu");

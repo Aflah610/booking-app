@@ -3,6 +3,12 @@
 Newest first. One entry per finished piece of work: date, agent, what changed, what is live, what is open.
 The website has its own log in the `mindlap-therapy` repo (`docs/WORKLOG.md`).
 
+## 2026-11-29 · Claude Code · A lead added by hand belongs to whoever added it
+
+- Aflah: if Akhila adds a lead, it's Akhila's. leads.add passes addedBy; capture gives the new (or reopened) lead to the
+  adder when they are active and on the lead team (inLeadTeam), otherwise round robin as before. WhatsApp leads
+  unchanged. Test in tests/leads.test.ts.
+
 ## 2026-11-29 · Claude Code · CCD sell a package by QR while booking
 
 - New booking > Payment > "Sell a package" now asks how they pay: "Payment QR for the package price" (default) or

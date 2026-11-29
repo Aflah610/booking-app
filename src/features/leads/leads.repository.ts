@@ -69,6 +69,8 @@ export type NewLead = {
   evenForClients: boolean;
   /** The roles that get a share of new leads. */
   salesRoles: readonly AccessRole[];
+  /** Who typed it in (a lead added by hand). On the lead team, it is theirs instead of the next in turn. */
+  addedBy?: string | null;
 };
 
 export function createLeadsRepository(db: Db) {
@@ -267,9 +269,15 @@ export function createLeadsRepository(db: Db) {
         const [keeper] = lost?.assignedTo && n.salesRoles.length
           ? await tx.select({ id: staff.id }).from(staff).where(and(eq(staff.id, lost.assignedTo), takingLeads(n.at, n.salesRoles)))
           : [];
+        // Someone on the lead team who adds a lead by hand keeps it (their own contact); otherwise it goes round in turn.
+        const [adder] = !keeper && n.addedBy
+          ? await tx.select({ id: staff.id }).from(staff).where(and(eq(staff.id, n.addedBy), eq(staff.active, true), inLeadTeam(n.salesRoles)))
+          : [];
         const [next] = keeper
           ? [keeper]
-          : await tx.select({ id: staff.id }).from(staff).where(n.salesRoles.length ? takingLeads(n.at, n.salesRoles) : sql`false`).orderBy(...nextInTurn).limit(1);
+          : adder
+            ? [adder]
+            : await tx.select({ id: staff.id }).from(staff).where(n.salesRoles.length ? takingLeads(n.at, n.salesRoles) : sql`false`).orderBy(...nextInTurn).limit(1);
 
         if (lost) {
           await tx
