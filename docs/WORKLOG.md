@@ -3,6 +3,12 @@
 Newest first. One entry per finished piece of work: date, agent, what changed, what is live, what is open.
 The website has its own log in the `mindlap-therapy` repo (`docs/WORKLOG.md`).
 
+## 2026-11-29 · Claude Code · Pending case notes: "Not held" for sessions that didn't happen
+
+- Each row on /admin/case-histories/pending has "Who missed it?" (client didn't come / psychologist couldn't attend)
+  and "Not held": sessionNotHeldAction marks the booking no_show with that noShowBy, so it needs no note and leaves the
+  list (pendingNotes only counts upcoming/completed). Booking access rules as for marking status elsewhere.
+
 ## 2026-11-29 · Claude Code · Search fixes found by testing every search box
 
 - Tested Clients, Bookings, Case histories and the client picker with name, part name, case, client ID (ML-CL-00306,

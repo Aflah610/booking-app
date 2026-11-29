@@ -4,6 +4,8 @@ import { NOTE_DUE_HOURS } from "@/features/case-history/case-history.dto";
 import { dayLabel, timeLabel } from "@/lib/format";
 import { requirePermission } from "@/lib/session";
 import { PageHeader } from "@/components/Shell";
+import { Notice } from "@/components/Notice";
+import { sessionNotHeldAction } from "@/app/admin/bookings/actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Pending case notes" };
@@ -14,7 +16,7 @@ function since(from: Date, now: Date) {
   return hours < 48 ? `${hours} h` : `${Math.floor(hours / 24)} d`;
 }
 
-export default async function PendingCaseNotesPage({ searchParams }: { searchParams: Promise<{ staff?: string; show?: string }> }) {
+export default async function PendingCaseNotesPage({ searchParams }: { searchParams: Promise<{ staff?: string; show?: string; ok?: string; error?: string }> }) {
   const me = await requirePermission("casenotes.pending", "casenotes.read_all");
   const sp = await searchParams;
   const now = new Date();
@@ -45,6 +47,7 @@ export default async function PendingCaseNotesPage({ searchParams }: { searchPar
         title="Pending case notes"
         subtitle={`Psychologists write a session note within ${NOTE_DUE_HOURS} hours of each session. Sessions still without one are listed here. The notes themselves stay private to the psychologist.`}
       />
+      <Notice ok={sp.ok} error={sp.error} />
 
       {summary.length === 0 ? (
         <p className="card p-6 text-sm text-zinc-600">Every session has its note. Nothing pending.</p>
@@ -75,9 +78,9 @@ export default async function PendingCaseNotesPage({ searchParams }: { searchPar
 
           <div className="card overflow-x-auto">
             <table className="table">
-              <thead><tr><th>Psychologist</th><th>Client</th><th>Session</th><th>Service</th><th>Note was due</th><th>Status</th></tr></thead>
+              <thead><tr><th>Psychologist</th><th>Client</th><th>Session</th><th>Service</th><th>Note was due</th><th>Status</th><th>Didn&apos;t happen?</th></tr></thead>
               <tbody>
-                {rows.length === 0 && <tr><td colSpan={6} className="py-10 text-center text-zinc-600">Nothing {onlyLate ? "overdue" : "pending"}{sp.staff ? " for this psychologist" : ""}.</td></tr>}
+                {rows.length === 0 && <tr><td colSpan={7} className="py-10 text-center text-zinc-600">Nothing {onlyLate ? "overdue" : "pending"}{sp.staff ? " for this psychologist" : ""}.</td></tr>}
                 {rows.map((p) => (
                   <tr key={p.bookingId}>
                     <td className="font-medium">{p.staffName}</td>
@@ -89,6 +92,18 @@ export default async function PendingCaseNotesPage({ searchParams }: { searchPar
                       {p.overdue
                         ? <span className="badge border-red-300 text-red-700">Overdue {since(p.dueAt, now)}</span>
                         : <span className="badge">Due in {since(now, p.dueAt)}</span>}
+                    </td>
+                    <td>
+                      {/* The session never took place: mark it missed, so it needs no note and leaves this list. */}
+                      <form action={sessionNotHeldAction.bind(null, p.bookingId)} className="flex items-center gap-1.5">
+                        <label className="sr-only" htmlFor={`by-${p.bookingId}`}>Who missed it</label>
+                        <select id={`by-${p.bookingId}`} name="by" required defaultValue="" className="input w-auto py-1 text-xs">
+                          <option value="" disabled>Who missed it?</option>
+                          <option value="client">Client didn&apos;t come</option>
+                          <option value="staff">Psychologist couldn&apos;t attend</option>
+                        </select>
+                        <button type="submit" className="btn-ghost whitespace-nowrap px-2 py-1 text-xs">Not held</button>
+                      </form>
                     </td>
                   </tr>
                 ))}

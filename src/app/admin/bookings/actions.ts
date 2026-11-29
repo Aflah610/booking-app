@@ -1,5 +1,6 @@
 "use server";
 
+import { DomainError } from "@/features/shared/errors";
 import { app } from "@/features/container";
 import type { PaymentStatus } from "@/features/bookings/bookings.dto";
 import type { BookingActor } from "@/features/bookings/bookings.service";
@@ -97,6 +98,17 @@ export async function markBookingAction(id: string, status: "completed" | "no_sh
   await act(`/admin/bookings/${id}`, "Status updated", () =>
     app().bookings.markStatus(deskActor(me.id), id, status, { noShowBy: by === "client" || by === "staff" ? by : undefined }),
   );
+}
+
+/** From Pending case notes: the session never took place, so there is no note to write. Marks it missed (no-show). */
+export async function sessionNotHeldAction(id: string, form: FormData) {
+  const me = await requireBookingAccess(id);
+  const by = str(form, "by");
+  await act("/admin/case-histories/pending", "Marked as not held. It no longer needs a note.", async () => {
+    if (by !== "client" && by !== "staff") throw new DomainError("invalid", "Choose who missed the session");
+    await app().bookings.markStatus(deskActor(me.id), id, "no_show", { noShowBy: by });
+    return `/admin/case-histories/pending?ok=${encodeURIComponent("Marked as not held. It no longer needs a note.")}`;
+  });
 }
 
 export async function setPaymentAction(id: string, status: PaymentStatus) {
