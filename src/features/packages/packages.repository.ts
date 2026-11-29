@@ -250,6 +250,38 @@ export function createPackagesRepository(db: Db) {
     },
 
     /** Records a sale: the client now holds the package's credits, priced and dated as of today. */
+    /**
+     * After a desk booking's QR (charging a package's price) is paid: the package becomes the client's, its first credit
+     * pays this session, and the booking is marked sold so a repeated payment report never sells it twice.
+     */
+    sellBookedPackage(bookingId: string, at: Date): Promise<boolean> {
+      return db.transaction(async (tx) => {
+        const [b] = await tx.select({ clientId: booking.clientId, packageId: booking.packageToSellId, soldAt: booking.packageSoldAt,
+          paymentStatus: booking.paymentStatus, number: booking.number, pricePaise: booking.pricePaise })
+          .from(booking).where(eq(booking.id, bookingId)).for("update");
+        if (!b?.packageId || b.soldAt || b.paymentStatus !== "paid") return false;
+        const [pkg] = await tx.select().from(servicePackage).where(eq(servicePackage.id, b.packageId));
+        if (!pkg) return false;
+        const perSession = Math.round(pkg.pricePaise / pkg.sessions);
+        const expiresAt = pkg.validityDays ? new Date(at.getTime() + pkg.validityDays * 86_400_000) : null;
+        const [row] = await tx.insert(clientPackage).values({
+          clientId: b.clientId,
+          packageId: pkg.id,
+          creditsTotalMilli: pkg.sessions * MILLI,
+          creditsLeftMilli: (pkg.sessions - 1) * MILLI,
+          creditValuePaise: pkg.creditValuePaise,
+          pricePaise: pkg.pricePaise,
+          valueLeftPaise: Math.max(0, pkg.pricePaise - perSession),
+          expiresAt,
+          paymentNote: `Paid by QR with booking ${b.number}`,
+        }).returning({ id: clientPackage.id });
+        await tx.insert(creditUse).values({ bookingId, clientPackageId: row.id, creditsMilli: MILLI, coveredPaise: b.pricePaise ?? perSession, amountPaise: 0, valuePaise: perSession });
+        await tx.update(booking).set({ packageSoldAt: at }).where(eq(booking.id, bookingId));
+        await writeAudit(tx, { actor: {}, action: "sell_package", entity: "client_package", entityId: row.id, details: { clientId: b.clientId, packageId: pkg.id, bookingId, pricePaise: pkg.pricePaise, by: "qr" } });
+        return true;
+      });
+    },
+
     sell(clientId: string, pkg: PackageDTO, v: { expiresAt: Date | null; paymentNote: string | null }, audit: Omit<AuditEntry, "entityId">): Promise<string> {
       return db.transaction(async (tx) => {
         const [row] = await tx

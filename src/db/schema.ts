@@ -625,6 +625,10 @@ export const booking = pgTable("booking", {
   noShowBy: noShowBy("no_show_by"),
   /** Set from Pending case notes when no note will come: "psychologist_left" or "not_paid". Not a status change. */
   noteWaived: text("note_waived").$type<"psychologist_left" | "not_paid">(),
+  /** A desk booking whose QR sells a package: the amount is the package price; once paid the package is the client's and
+   * its first credit pays this session (packageSoldAt). */
+  packageToSellId: uuid("package_to_sell_id"),
+  packageSoldAt: timestamp("package_sold_at", { withTimezone: true }),
   source: bookingSource("source").notNull(),
   isFollowUp: boolean("is_follow_up").notNull().default(false),
   followUpSource: text("follow_up_source").$type<"existing_client" | "staff" | null>(),

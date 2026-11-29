@@ -124,7 +124,10 @@ export function createContainer(db: Db, opts: {
   const leads = createLeadsService({ leadsRepo: createLeadsRepository(db), salesRoles: () => access.rolesWith("leads.own") });
   const followUps = createFollowUpDeskService({ deskRepo: createFollowUpDeskRepository(db), clinicianRoles: () => access.rolesWith("followups.own") });
   // Everything that reacts to a booking change. Each listener runs even if another fails.
+  const packagesRepo = createPackagesRepository(db);
   const onEvent = async (event: BookingEvent) => {
+    // A desk booking's QR that sold a package: the package is the client's once paid (before the messages go out).
+    if (event.type === "payment_success") await packagesRepo.sellBookedPackage(event.bookingId, event.at).catch((err) => console.error("Could not record the package sold by QR", err));
     const results = await Promise.allSettled([workflows.onBookingEvent(event), calendar.onBookingEvent(event), leads.onBookingEvent(event), followUps.onBookingEvent(event)]);
     for (const r of results) if (r.status === "rejected") console.error(`Listener for booking event ${event.type} failed`, r.reason);
     // Send what was just queued (the calendar event with its Meet link, the confirmation message) straight away instead of
@@ -183,7 +186,7 @@ export function createContainer(db: Db, opts: {
     calendar,
     preferences: createPreferencesService({ preferencesRepo: createPreferencesRepository(db) }),
     packages: createPackagesService({
-      packagesRepo: createPackagesRepository(db),
+      packagesRepo,
       async priceFor(serviceId, staffId) {
         const svc = await catalogRepo.findById(serviceId);
         if (!svc) throw new DomainError("not_found", `Service ${serviceId} not found`);

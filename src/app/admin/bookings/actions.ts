@@ -63,6 +63,14 @@ export async function createBookingAction(form: FormData) {
     const failed = (msg: string) => `/admin/bookings/${booking.id}?error=${encodeURIComponent(`Booked, but ${msg}`)}`;
     if (pay === "credit" || pay === "package") {
       try {
+        if (pay === "package" && str(form, "packageBy") !== "paid") {
+          // Paid by QR: the booking's amount becomes the package price; the package is sold when the payment arrives.
+          if (!(allowed(me, "packages.sell") || allowed(me, "packages.manage"))) return failed("you can't sell packages");
+          const pkg = (await app().packages.list()).find((p) => p.id === str(form, "packageId"));
+          if (!pkg) return failed("that package was not found");
+          await app().bookings.preparePackageSale(deskActor(me.id), booking.id, pkg);
+          return done("Booked. Share the QR below: it charges the package price");
+        }
         if (pay === "package") {
           if (!(allowed(me, "packages.sell") || allowed(me, "packages.manage"))) return failed("you can't sell packages");
           await app().packages.sell({ staffId: me.id }, booking.clientId, { packageId: str(form, "packageId"), paymentNote: optional(form, "paymentNote") });

@@ -392,6 +392,17 @@ export function createBookingsService(deps: {
       return get(id);
     },
 
+    /** The desk sells a package by this booking's QR: the amount due becomes the package price. */
+    async preparePackageSale(actor: BookingActor, id: string, pkg: { id: string; pricePaise: number; active: boolean; serviceIds?: string[] | null }) {
+      const b = await get(id);
+      if (b.source !== "staff" || b.paymentStatus !== "pending") throw new DomainError("conflict", "Only an unpaid desk booking can take a package by QR");
+      if (!pkg.active) throw new DomainError("invalid", "That package is not on sale");
+      if (pkg.serviceIds?.length && !pkg.serviceIds.includes(b.serviceId)) throw new DomainError("invalid", "That package doesn't cover this service");
+      if (!(pkg.pricePaise > 0)) throw new DomainError("invalid", "That package has no price");
+      await bookingsRepo.setPackageSale(id, pkg.id, pkg.pricePaise, { actor, action: "package_by_qr", entity: "booking", entityId: id, details: { packageId: pkg.id } });
+      return get(id);
+    },
+
     /** No session note will come for this past session: the psychologist has left, or the client didn't pay. */
     async waiveNote(actor: BookingActor, id: string, reason: "psychologist_left" | "not_paid", opts: { now?: Date } = {}) {
       const b = await get(id);

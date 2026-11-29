@@ -3,6 +3,16 @@
 Newest first. One entry per finished piece of work: date, agent, what changed, what is live, what is open.
 The website has its own log in the `mindlap-therapy` repo (`docs/WORKLOG.md`).
 
+## 2026-11-29 · Claude Code · CCD sell a package by QR while booking
+
+- New booking > Payment > "Sell a package" now asks how they pay: "Payment QR for the package price" (default) or
+  "Already paid" (old path). By QR: bookings.preparePackageSale sets booking.package_to_sell_id and amountPaise =
+  package price (migration 0056), so the booking page QR and /pay page charge the package (pay page names it).
+- On payment_success, container onEvent runs packagesRepo.sellBookedPackage: client_package with sessions-1 credits
+  left, a credit_use of 1 credit for this booking, booking.package_sold_at set (idempotent). Test in packages.test.ts.
+- Razorpay check (Aflah: international payments "sometimes" fail): last 30 days only one failed international card
+  payment (customer cancelled Apple Pay, paid moments later); AU, DE and UK card payments captured. No ticket raised.
+
 ## 2026-11-29 · Claude Code · Booking page: Change psychologist (same time)
 
 - Aflah: CCD were cancelling and rebooking to swap a psychologist. Booking page (upcoming, not started, with

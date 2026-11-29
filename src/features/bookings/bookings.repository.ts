@@ -46,6 +46,7 @@ const columns = {
   cancelledBy: booking.cancelledBy,
   rescheduledFromId: booking.rescheduledFromId,
   movedToId: sql<string | null>`(select n.id from booking n where n.rescheduled_from_id = ${booking.id} limit 1)`,
+  packageToSellName: sql<string | null>`(select p.name from package p where p.id = ${booking.packageToSellId})`,
   // Which of the client's real sessions this is (1st, 2nd...), counting this one; none for a cancelled or missed one.
   sessionNo: sql<number | null>`case when ${booking.status} in ('cancelled', 'no_show') then null else
     (select count(*)::int from booking x where x.client_id = ${booking.clientId}
@@ -487,6 +488,16 @@ export function createBookingsRepository(db: Db) {
         const back = await returnCredits(tx, id, data.now);
         await writeAudit(tx, { ...audit, details: { ...audit.details, creditReturned: back } });
         return id;
+      });
+    },
+
+    /** The QR of this unpaid desk booking sells a package: its price becomes the amount due. */
+    async setPackageSale(id: string, packageId: string, pricePaise: number, audit: AuditEntry) {
+      return db.transaction(async (tx) => {
+        const rows = await tx.update(booking).set({ packageToSellId: packageId, amountPaise: pricePaise })
+          .where(and(eq(booking.id, id), eq(booking.paymentStatus, "pending"), isNull(booking.packageSoldAt))).returning({ id: booking.id });
+        if (rows.length) await writeAudit(tx, audit);
+        return rows.length > 0;
       });
     },
 

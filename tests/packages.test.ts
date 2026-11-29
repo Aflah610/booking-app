@@ -321,6 +321,23 @@ describe("on the website", () => {
   });
 });
 
+describe("selling a package by the booking's QR", () => {
+  it("charges the package price, and once paid the package is theirs with this session's credit used", async () => {
+    const { counselling, asha, clientId } = await setup();
+    const p = await pack([counselling.id], { sessions: 4, price: 360000 });
+    const b = await book(counselling.id, asha.id, "2026-10-19T10:00", { useCredits: false });
+    const ready = await c.bookings.preparePackageSale({ mode: "staff" }, b.id, p);
+    expect(ready).toMatchObject({ amountPaise: 360000, packageToSellName: "4 sessions", paymentStatus: "pending" });
+    await c.payments.recordManual({}, b.id, { status: "paid", amountPaise: 360000, method: "UPI" }, t0);
+    const pkgs = (await left(clientId)).packages;
+    expect(pkgs).toHaveLength(1);
+    expect(pkgs[0].creditsLeft).toBe(3);
+    // A second report of the same payment never sells it twice.
+    await c.payments.recordManual({}, b.id, { status: "paid", amountPaise: 360000, method: "UPI" }, t0).catch(() => null);
+    expect((await left(clientId)).packages).toHaveLength(1);
+  });
+});
+
 describe("paying an existing booking with credit", () => {
   it("uses a package bought after the booking was made", async () => {
     const { counselling, asha, clientId } = await setup();
