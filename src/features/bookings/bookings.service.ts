@@ -119,9 +119,8 @@ export function createBookingsService(deps: {
   return {
     get,
 
-    async list(query: BookingListQuery) {
+    async list(query: BookingListQuery, now = new Date()) {
       const q = bookingListQuery.parse(query);
-      const now = new Date();
       const views: Record<typeof q.view, { statuses?: BookingStatus[]; from?: Date; to?: Date; order: "asc" | "desc" }> = {
         upcoming: { statuses: ["upcoming"], from: now, order: "asc" },
         past: { statuses: ["upcoming", "completed", "no_show"], to: now, order: "desc" },

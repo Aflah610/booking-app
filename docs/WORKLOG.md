@@ -22,6 +22,8 @@ From the 3 Dec audit (Aflah approved the fixes).
   once per error per hour, 20/day, query strings dropped). Uptime: .github/workflows/uptime.yml every 15 min checks
   book.mindlap.in health, mindlap.in and the Worker; a failed run emails the repo owner.
 - Login, forgot and reset password fields have aria-labels. Collect route reads WEBSITE_API_URL (defaults to the Worker).
+- Test fix: bookings.list takes an optional `now`; the "upcoming, past and cancelled views" test passes its fixed date
+  (it failed from 3 Dec 2026 once its December bookings were in the past).
 - OPEN for Aflah: Lightsail restore test of the daily DB backup; staging environment; making this repo private needs
   a deploy key on the server first (deploy.sh fetches anonymously).
 

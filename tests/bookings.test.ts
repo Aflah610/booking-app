@@ -270,8 +270,8 @@ describe("rescheduling and cancelling", () => {
     await c.bookings.create(desk, { serviceId: svc.id, start: at("2026-12-01T10:00"), client: asha }, { now });
     const { booking: x } = await c.bookings.create(desk, { serviceId: svc.id, start: at("2026-12-02T10:00"), client: asha }, { now });
     await c.bookings.cancel(desk, x.id, {}, { now });
-    expect(await c.bookings.list({ view: "upcoming" })).toHaveLength(1);
-    expect(await c.bookings.list({ view: "cancelled" })).toHaveLength(1);
+    expect(await c.bookings.list({ view: "upcoming" }, now)).toHaveLength(1);
+    expect(await c.bookings.list({ view: "cancelled" }, now)).toHaveLength(1);
     expect(await db.select().from(booking).where(eq(booking.status, "cancelled"))).toHaveLength(1);
   });
 });
