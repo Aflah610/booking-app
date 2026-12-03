@@ -11,8 +11,8 @@ export function PublicShell({ firm, embed = false, children }: { firm: BusinessS
         {!embed && (
           <header className="mb-8 flex items-center gap-3">
             {firm.logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element -- the logo can live on any site the admin chooses
               // The logo carries the name, so it isn't repeated beside it.
+              // eslint-disable-next-line @next/next/no-img-element -- the logo can live on any site the admin chooses
               <img src={firm.logoUrl} alt={firm.name} className="h-10 w-auto max-w-40 object-contain" />
             ) : (
               <>
