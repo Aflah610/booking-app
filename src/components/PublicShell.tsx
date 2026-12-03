@@ -12,11 +12,14 @@ export function PublicShell({ firm, embed = false, children }: { firm: BusinessS
           <header className="mb-8 flex items-center gap-3">
             {firm.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- the logo can live on any site the admin chooses
-              <img src={firm.logoUrl} alt="" className="h-10 w-auto max-w-40 object-contain" />
+              // The logo carries the name, so it isn't repeated beside it.
+              <img src={firm.logoUrl} alt={firm.name} className="h-10 w-auto max-w-40 object-contain" />
             ) : (
-              <span className="grid h-10 w-10 place-items-center rounded-lg bg-[var(--brand)] text-lg font-bold text-[var(--on-brand)]">{firm.name.slice(0, 1).toUpperCase()}</span>
+              <>
+                <span className="grid h-10 w-10 place-items-center rounded-lg bg-[var(--brand)] text-lg font-bold text-[var(--on-brand)]">{firm.name.slice(0, 1).toUpperCase()}</span>
+                <span className="text-lg font-semibold tracking-tight">{firm.name}</span>
+              </>
             )}
-            <span className="text-lg font-semibold tracking-tight">{firm.name}</span>
           </header>
         )}
         {children}
