@@ -22,13 +22,13 @@ export default async function ClientBinPage({ searchParams }: { searchParams: Pr
     <>
       <Link href="/admin/clients" className="text-sm text-zinc-600 hover:text-black">← Clients</Link>
       <div className="mt-4">
-        <PageHeader title="Bin" subtitle={`Deleted clients stay here for ${BIN_DAYS} days and can be restored. After that they are deleted for good.`} />
+        <PageHeader title="Bin" subtitle={`Deleted clients stay here for ${BIN_DAYS} days and can be restored. After that their name, phone and other details are wiped; sessions, payments and case history are kept.`} />
       </div>
       <Notice ok={sp.ok} error={sp.error} />
       <div className="card overflow-x-auto">
         <table className="table">
           <thead>
-            <tr><th>Client</th><th>Deleted</th><th>By</th><th>Deleted for good in</th><th /></tr>
+            <tr><th>Client</th><th>Deleted</th><th>By</th><th>Details wiped in</th><th /></tr>
           </thead>
           <tbody>
             {rows.length === 0 && <tr><td colSpan={5} className="text-center text-zinc-500">The Bin is empty.</td></tr>}
@@ -41,7 +41,7 @@ export default async function ClientBinPage({ searchParams }: { searchParams: Pr
                 <td>
                   <div className="flex justify-end gap-2">
                     <form action={restoreClientAction.bind(null, c.id)}><button className="btn" type="submit">Restore</button></form>
-                    <form action={purgeClientAction.bind(null, c.id)}><button className="btn-ghost text-red-700" type="submit">Delete for good</button></form>
+                    <form action={purgeClientAction.bind(null, c.id)}><button className="btn-ghost text-red-700" type="submit">Wipe details now</button></form>
                   </div>
                 </td>
               </tr>

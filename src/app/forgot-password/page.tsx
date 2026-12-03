@@ -20,7 +20,7 @@ export default async function ForgotPasswordPage({ searchParams }: { searchParam
           redirect("/forgot-password?sent=1");
         }}
       >
-        <input className="login-field" type="email" name="email" placeholder="Email" required autoComplete="email" />
+        <input className="login-field" type="email" name="email" placeholder="Email" aria-label="Email" required autoComplete="email" />
         <button className="login-primary mt-1" type="submit">
           Send reset link
         </button>

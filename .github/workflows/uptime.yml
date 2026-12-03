@@ -1,0 +1,28 @@
+name: Uptime
+
+# Every 15 minutes: is the booking app, the website and the website's booking API answering? A failed run makes
+# GitHub email the repository owner. Three tries, a minute apart, so a deploy restart doesn't raise an alarm.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check book.mindlap.in, mindlap.in and the booking API
+        run: |
+          check() {
+            for i in 1 2 3; do
+              if curl -fsS --max-time 20 "$1" | grep -q "$2"; then echo "ok   $1"; return 0; fi
+              sleep 60
+            done
+            echo "::error::$1 is not answering"; return 1
+          }
+          failed=0
+          check https://book.mindlap.in/api/v1/health '"ok"' || failed=1
+          check https://mindlap.in/ 'Mindlap' || failed=1
+          check https://mindlap-booking-api.nasheel.workers.dev/api/services '"data"' || failed=1
+          exit $failed

@@ -13,6 +13,9 @@ export async function GET() {
   if (missing.length) {
     return NextResponse.json({ status: "misconfigured", missingSettings: missing }, { status: 503 });
   }
-  if (await app().health.databaseReachable()) return NextResponse.json({ status: "ok" });
-  return NextResponse.json({ status: "degraded", database: "unreachable" }, { status: 503 });
+  const { health } = app();
+  if (!(await health.databaseReachable())) return NextResponse.json({ status: "degraded", database: "unreachable" }, { status: 503 });
+  // A deploy whose database migration failed must not count as healthy.
+  if ((await health.migrationsApplied()) === false) return NextResponse.json({ status: "degraded", migrations: "pending" }, { status: 503 });
+  return NextResponse.json({ status: "ok" });
 }

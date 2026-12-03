@@ -53,8 +53,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             }
           }}
         >
-          <input className="login-field" type="email" name="email" placeholder="Email" required autoComplete="email" />
-          <input className="login-field" type="password" name="password" placeholder="Password" required autoComplete="current-password" />
+          <input className="login-field" type="email" name="email" placeholder="Email" aria-label="Email" required autoComplete="email" />
+          <input className="login-field" type="password" name="password" placeholder="Password" aria-label="Password" required autoComplete="current-password" />
           <button className="login-primary mt-1" type="submit">
             Sign in
           </button>
@@ -97,8 +97,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               }
             }}
           >
-            <input className="login-field" type="email" name="email" placeholder="Local test email" required autoComplete="email" />
-            <input className="login-field" type="password" name="password" placeholder="Local test password" required autoComplete="current-password" />
+            <input className="login-field" type="email" name="email" placeholder="Local test email" aria-label="Local test email" required autoComplete="email" />
+            <input className="login-field" type="password" name="password" placeholder="Local test password" aria-label="Local test password" required autoComplete="current-password" />
             <button className="login-secondary" type="submit">Local sign in</button>
             <p className="text-xs text-[#5f6663]">Local testing only. Not available on the live site.</p>
           </form>

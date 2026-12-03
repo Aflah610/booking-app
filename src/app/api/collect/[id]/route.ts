@@ -12,7 +12,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     const body = collectionCommandInput.parse(await req.json().catch(() => null));
     const b = await app().bookings.paymentRequest(id, body.token);
     if (b.paymentStatus === "paid") return reply({ booked: true, success: true });
-    const response = await fetch(`https://mindlap-booking-api.nasheel.workers.dev/api/payment/ccd-${body.op}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ booking_id: id, collection_token: body.token, ...(body.op === "verify" ? { razorpay_order_id: body.razorpay_order_id, razorpay_payment_id: body.razorpay_payment_id, razorpay_signature: body.razorpay_signature } : {}) }), cache: "no-store", signal: AbortSignal.timeout(30000) });
+    const response = await fetch(`${(process.env.WEBSITE_API_URL ?? "https://mindlap-booking-api.nasheel.workers.dev").replace(/\/$/, "")}/api/payment/ccd-${body.op}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ booking_id: id, collection_token: body.token, ...(body.op === "verify" ? { razorpay_order_id: body.razorpay_order_id, razorpay_payment_id: body.razorpay_payment_id, razorpay_signature: body.razorpay_signature } : {}) }), cache: "no-store", signal: AbortSignal.timeout(30000) });
     return reply(await response.json(), response.status);
   } catch (error) {
     if (error instanceof ZodError) return reply({ error: "Invalid payment request" }, 400);

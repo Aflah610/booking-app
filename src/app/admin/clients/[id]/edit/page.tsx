@@ -134,7 +134,7 @@ export default async function EditClientPage({
           <h2 className="font-semibold text-red-700">Delete client</h2>
           <p className="text-sm text-zinc-600">
             {c.name} moves to the <Link href="/admin/clients/bin" className="underline">Bin</Link> and disappears from every list. You can restore them for 30 days;
-            after that they are deleted for good with their bookings, payments, credits, case history and session notes. Cancel any upcoming sessions first.
+            after that their name, phone and personal details are wiped. Sessions, payments, credits and the case history are kept as records. Cancel any upcoming sessions first.
           </p>
           <div className="max-w-xs">
             <label className="label" htmlFor="confirm">Type {clientReference(c.number)} to confirm</label>

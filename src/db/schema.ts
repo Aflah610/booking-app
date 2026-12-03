@@ -293,6 +293,8 @@ export const client = pgTable("client", {
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
   /** Who moved them to the Bin (no foreign key, so removing staff never touches it). */
   deletedBy: uuid("deleted_by"),
+  /** When their contact details were wiped after the Bin; sessions, payments and case history are kept. */
+  anonymisedAt: timestamp("anonymised_at", { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [check("client_phone_e164", sql`${t.phoneE164} ~ '^\\+[1-9][0-9]{6,14}$'`)]);

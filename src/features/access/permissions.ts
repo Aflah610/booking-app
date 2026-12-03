@@ -59,7 +59,7 @@ export const PERMISSION_GROUPS: { title: string; items: { key: Permission; label
       { key: "clients.own", label: "Own clients", hint: "See the clients they treat, read-only. For psychologists." },
       { key: "clients.contact", label: "See phone and email", hint: "Without this, contact details are hidden everywhere." },
       { key: "clients.reassign", label: "Change a client’s psychologist", hint: "Admins and managers by default. Anyone with the clients list can pick the first one, and a booking sets it too." },
-      { key: "clients.delete", label: "Delete clients", hint: "Removes the client with their bookings, payments and case history for good. Upcoming sessions must be cancelled first." },
+      { key: "clients.delete", label: "Delete clients", hint: "Moves the client to the Bin; after 30 days their contact details are wiped. Sessions, payments and case history are always kept. Upcoming sessions must be cancelled first." },
     ],
   },
   {
@@ -104,7 +104,7 @@ const all = new Set<Permission>(PERMISSIONS);
 export const DEFAULT_PERMISSIONS: Record<AccessRole, ReadonlySet<Permission>> = {
   admin: all,
   manager: new Set<Permission>([
-    "bookings.all", "availability.manage", "bookings.reschedule", "clients.view", "clients.contact", "clients.reassign", "clients.delete", "leads.all", "followups.all", "casenotes.pending",
+    "bookings.all", "availability.manage", "bookings.reschedule", "clients.view", "clients.contact", "clients.reassign", "leads.all", "followups.all", "casenotes.pending",
     "packages.manage", "packages.sell", "services.manage", "staff.manage", "reports.view", "workflows.manage",
   ]),
   psychologist: new Set<Permission>(["clients.own", "followups.own", "casenotes.write"]),

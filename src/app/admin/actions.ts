@@ -302,7 +302,7 @@ export async function restoreClientAction(clientId: string) {
 
 export async function purgeClientAction(clientId: string) {
   const me = await requirePermission("clients.delete");
-  await act("/admin/clients/bin", "Client deleted for good", () => app().clients.purge({ staffId: me.id }, clientId));
+  await act("/admin/clients/bin", "Client's details wiped; their records are kept", () => app().clients.purge({ staffId: me.id }, clientId));
 }
 
 export async function assignTherapistAction(clientId: string, form: FormData) {

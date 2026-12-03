@@ -330,31 +330,40 @@ export function createClientsRepository(db: Db) {
         .select({ id: client.id, name: client.name, number: client.number, deletedAt: client.deletedAt, deletedByName: by.name })
         .from(client)
         .leftJoin(by, eq(by.id, client.deletedBy))
-        .where(isNotNull(client.deletedAt))
+        .where(and(isNotNull(client.deletedAt), isNull(client.anonymisedAt)))
         .orderBy(desc(client.deletedAt));
     },
 
     /** Clients in the Bin since before `before`, due to be deleted for good. */
     binnedBefore(before: Date): Promise<{ id: string; number: number }[]> {
-      return db.select({ id: client.id, number: client.number }).from(client).where(and(isNotNull(client.deletedAt), lt(client.deletedAt, before)));
+      return db.select({ id: client.id, number: client.number }).from(client).where(and(isNotNull(client.deletedAt), isNull(client.anonymisedAt), lt(client.deletedAt, before)));
     },
 
     /** One client in the Bin, for restoring or deleting for good. */
     async findBinned(id: string): Promise<ClientDTO | null> {
-      const [row] = await db.select(clientColumns).from(client).where(and(eq(client.id, id), isNotNull(client.deletedAt)));
+      const [row] = await db.select(clientColumns).from(client).where(and(eq(client.id, id), isNotNull(client.deletedAt), isNull(client.anonymisedAt)));
       return row ?? null;
     },
 
-    remove(id: string, audit: AuditEntry) {
+    /**
+     * "Deleted for good" wipes who the client is but keeps what happened: sessions, payments, packages, psychologist
+     * periods and the case history stay (clinical and accounting records must be kept). Name, phone, email and personal
+     * details are cleared, booking form answers emptied, chats and leads removed. The record stays hidden for ever.
+     */
+    anonymise(id: string, at: Date, audit: AuditEntry) {
       return db.transaction(async (tx) => {
-        // Credit drawn from this client's packages or wallet, then their bookings, then their purchases, then the client.
-        await tx.execute(sql`delete from credit_use where client_package_id in (select id from client_package where client_id = ${id})
-          or wallet_lot_id in (select id from wallet_lot where client_id = ${id})`);
-        await tx.delete(booking).where(eq(booking.clientId, id));
-        await tx.delete(creditPurchase).where(eq(creditPurchase.clientId, id));
-        const gone = await tx.delete(client).where(eq(client.id, id)).returning({ id: client.id });
-        if (gone.length) await writeAudit(tx, audit);
-        return gone.length > 0;
+        const rows = await tx.execute(sql`update client set name = 'Deleted client', phone_e164 = '+99' || lpad(number::text, 10, '0'),
+          phone_as_entered = null, email = null, whatsapp_opt_in = false, notes = null, date_of_birth = null, age = null, gender = null,
+          marital_status = null, occupation = null, education = null, location = null, address = null, languages = null,
+          emergency_name = null, emergency_relation = null, emergency_phone = null, referral_source = null,
+          anonymised_at = ${at}, updated_at = ${at}
+          where id = ${id} and deleted_at is not null and anonymised_at is null returning id`);
+        if (!rows.rows.length) return false;
+        await tx.execute(sql`update booking set form_answers = '{}'::jsonb where client_id = ${id}`);
+        await tx.execute(sql`delete from whatsapp_message where client_id = ${id}`);
+        await tx.execute(sql`delete from lead where client_id = ${id}`);
+        await writeAudit(tx, audit);
+        return true;
       });
     },
 

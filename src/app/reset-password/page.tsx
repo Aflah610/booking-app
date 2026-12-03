@@ -36,8 +36,8 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
           redirect("/login?reset=1");
         }}
       >
-        <input className="login-field" type="password" name="password" placeholder="New password" required minLength={8} autoComplete="new-password" />
-        <input className="login-field" type="password" name="confirm" placeholder="Repeat new password" required minLength={8} autoComplete="new-password" />
+        <input className="login-field" type="password" name="password" placeholder="New password" aria-label="New password" required minLength={8} autoComplete="new-password" />
+        <input className="login-field" type="password" name="confirm" placeholder="Repeat new password" aria-label="Repeat new password" required minLength={8} autoComplete="new-password" />
         <button className="login-primary mt-1" type="submit">
           Save password
         </button>

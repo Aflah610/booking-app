@@ -120,20 +120,20 @@ export function createClientsService({ clientsRepo }: { clientsRepo: ClientsRepo
       return c;
     },
 
-    /** Deletes a client in the Bin for good, with everything that is theirs. */
+    /** "Delete for good" from the Bin: wipes their contact details; sessions, payments and case history are kept. */
     async purge(actor: Actor, id: string, now = new Date()) {
       const c = isUuid(id) ? await clientsRepo.findBinned(id) : null;
       if (!c) throw new DomainError("not_found", "That client is not in the Bin");
       const { bookings, payments } = await clientsRepo.deletionCounts(id, now);
-      await clientsRepo.remove(id, { actor, action: "delete", entity: "client", entityId: id, details: { number: c.number, bookings, payments } });
+      await clientsRepo.anonymise(id, now, { actor, action: "anonymise", entity: "client", entityId: id, details: { number: c.number, bookings, payments } });
     },
 
-    /** Run by the background worker: deletes Bin entries older than BIN_DAYS for good. */
+    /** Run by the background worker: wipes the contact details of Bin entries older than BIN_DAYS (records are kept). */
     async emptyBin(now = new Date()) {
       const due = await clientsRepo.binnedBefore(new Date(now.getTime() - BIN_DAYS * 86_400_000));
       for (const c of due) {
         const { bookings, payments } = await clientsRepo.deletionCounts(c.id, now);
-        await clientsRepo.remove(c.id, { actor: {}, action: "delete", entity: "client", entityId: c.id, details: { number: c.number, bookings, payments, after: `${BIN_DAYS} days in the Bin` } });
+        await clientsRepo.anonymise(c.id, now, { actor: {}, action: "anonymise", entity: "client", entityId: c.id, details: { number: c.number, bookings, payments, after: `${BIN_DAYS} days in the Bin` } });
       }
       return due.length;
     },

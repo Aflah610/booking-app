@@ -17,10 +17,18 @@ done
 export PORT="${X_ZOHO_CATALYST_LISTEN_PORT:-${PORT:-3000}}"
 export HOSTNAME=0.0.0.0
 
-# A failed migration must not stop the server: hosts like AppSail only report "execution failed", while a
-# running server shows what is missing at /api/v1/health.
+# A failed migration stops the container, so the new code never runs against an old database and the deploy script
+# switches back to the previous version. Hosts that only report "execution failed" (AppSail) can set
+# MIGRATIONS_OPTIONAL=true to start anyway; /api/v1/health then reports the pending migrations.
 if [ "$RUN_MIGRATIONS" = "true" ]; then
-  node dist/migrate.cjs || echo "[migrate] Migrations failed; starting the server anyway. Check /api/v1/health." >&2
+  if ! node dist/migrate.cjs; then
+    if [ "$MIGRATIONS_OPTIONAL" = "true" ]; then
+      echo "[migrate] Migrations failed; starting the server anyway (MIGRATIONS_OPTIONAL). Check /api/v1/health." >&2
+    else
+      echo "[migrate] Migrations failed; not starting this version." >&2
+      exit 1
+    fi
+  fi
 fi
 
 exec node server.js

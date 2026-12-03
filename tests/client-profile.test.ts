@@ -270,14 +270,22 @@ describe("deleting a client", () => {
     expect(await c.clients.bin()).toEqual([]);
   });
 
-  it("refuses while a session is still to come; deleting for good removes their bookings", async () => {
+  it("refuses while a session is still to come; deleting for good wipes their details but keeps their sessions", async () => {
     const { clientId } = await setup();
     await expect(c.clients.remove({}, clientId, at("2026-08-30T09:00"))).rejects.toMatchObject({ code: "conflict" });
     await c.clients.remove({}, clientId, at("2026-09-02T09:00"));
     expect((await c.bookings.list({ view: "all", limit: 50 })).filter((b) => b.clientId === clientId)).toEqual([]);
-    await c.clients.purge({}, clientId);
+    await c.clients.purge({}, clientId, at("2026-09-03T09:00"));
     const left = (await db.execute(sql`select count(*)::int as n from booking where client_id = ${clientId}`)).rows as { n: number }[];
-    expect(left[0].n).toBe(0);
+    expect(left[0].n).toBe(1);
+    const [row] = (await db.execute(sql`select name, email, phone_e164 as phone, anonymised_at from client where id = ${clientId}`)).rows as { name: string; email: string | null; phone: string; anonymised_at: unknown }[];
+    expect(row).toMatchObject({ name: "Deleted client", email: null });
+    expect(row.phone).toMatch(/^\+99\d{10}$/);
+    expect(row.anonymised_at).not.toBeNull();
+    // Gone from the Bin, and can't be wiped or restored again.
+    expect(await c.clients.bin()).toEqual([]);
+    await expect(c.clients.purge({}, clientId)).rejects.toMatchObject({ code: "not_found" });
+    await expect(c.clients.restore({}, clientId)).rejects.toMatchObject({ code: "not_found" });
   });
 
   it("ignores unpaid or failed online attempts still to come", async () => {
@@ -287,13 +295,23 @@ describe("deleting a client", () => {
     await expect(c.clients.get(clientId)).rejects.toMatchObject({ code: "not_found" });
   });
 
-  it("deletes Bin entries for good after 30 days, not before", async () => {
-    const ravi = await c.clients.create({}, { name: "Ravi", phone: "98765 43210" });
+  it("wipes Bin entries' details after 30 days, not before, once only, and keeps the case history", async () => {
+    const asha = await c.staff.create({}, { name: "Asha", email: "asha@firm.test", designation: "Psychologist" });
+    const ravi = await c.clients.create({}, { name: "Ravi", phone: "98765 43210", email: "ravi@example.test" });
+    await c.clients.assignTherapist({}, ravi.id, { staffId: asha.id });
+    await db.execute(sql`insert into case_history (client_id) values (${ravi.id})`);
     const binnedAt = at("2026-09-01T09:00");
     await c.clients.remove({}, ravi.id, binnedAt);
     expect(await c.clients.emptyBin(at("2026-09-30T09:00"))).toBe(0);
     expect(await c.clients.emptyBin(at("2026-10-02T09:00"))).toBe(1);
+    expect(await c.clients.emptyBin(at("2026-10-03T09:00"))).toBe(0);
     expect(await c.clients.bin()).toEqual([]);
+    const kept = (await db.execute(sql`select (select count(*)::int from case_history where client_id = ${ravi.id}) as histories,
+      (select count(*)::int from client_therapist where client_id = ${ravi.id}) as periods, (select email from client where id = ${ravi.id}) as email`)).rows;
+    expect(kept).toEqual([{ histories: 1, periods: 1, email: null }]);
+    // The real number is free again: the same person can book as a new client.
+    const again = await c.clients.create({}, { name: "Ravi", phone: "98765 43210" });
+    expect(again.id).not.toBe(ravi.id);
   });
 
   it("brings a binned client back when they book again with the same phone", async () => {

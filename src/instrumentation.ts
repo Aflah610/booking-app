@@ -9,3 +9,10 @@ export async function register() {
     startWorkflowWorker();
   }
 }
+
+/** Every unexpected server error (pages, server actions, API routes) is emailed to the admins, throttled. */
+export async function onRequestError(err: unknown, request: { path: string; method: string }, context: { routeType?: string }) {
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  const { alertError } = await import("@/lib/error-alerts");
+  await alertError(err, { source: context.routeType ?? "request", path: request.path, method: request.method });
+}

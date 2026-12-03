@@ -21,10 +21,12 @@ export function startWorkflowWorker() {
       await workflows.processDue();
       await calendar.processDue();
       await calendar.syncBusy();
-      // Clients 30 days in the Bin are deleted for good.
+      // Clients 30 days in the Bin have their contact details wiped (records are kept).
       await clients.emptyBin();
     } catch (err) {
       console.error("Workflow worker failed", err);
+      const { alertError } = await import("@/lib/error-alerts");
+      await alertError(err, { source: "background worker (reminders, payments, calendars)" });
     } finally {
       running = false;
     }

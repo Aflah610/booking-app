@@ -3,6 +3,28 @@
 Newest first. One entry per finished piece of work: date, agent, what changed, what is live, what is open.
 The website has its own log in the `mindlap-therapy` repo (`docs/WORKLOG.md`).
 
+## 2026-12-03 · Claude Code · Audit fixes: safe deploys, records kept on delete, firm name, Next.js security
+
+From the 3 Dec audit (Aflah approved the fixes).
+- Next.js 16.4.1 -> 16.4.6 (advisories incl. HttpOnly cookie exposure and cross-client response injection on
+  self-hosted); `npm audit --omit=dev` now 0. Dev-only cross-spawn fixed (4 moderate dev-tool advisories remain).
+- Deploys: docker-entrypoint.sh exits when migrations fail (MIGRATIONS_OPTIONAL=true restores the old behaviour);
+  /api/v1/health returns 503 "migrations pending" when the build's newest migration isn't applied
+  (health.migrationsApplied); deploy/aws/deploy.sh tags the running image as mindlap-booking:previous, rolls back
+  when the new one isn't healthy, and records the commit in /opt/mindlap/failed so it isn't rebuilt every 5 minutes
+  (`deploy.sh --force` retries).
+- Migration 0058: business name "My firm" -> "Mindlap", logo + brand colour #4A2E80 when unset, service
+  "couple therapy" -> "Couple therapy"; client.anonymised_at; clients.delete overrides removed for non-admins.
+- Deleting a client keeps the records (Aflah's choice): after 30 days in the Bin, or "Wipe details now", the client's
+  name, phone (+99 placeholder), email and personal fields are wiped, booking form answers emptied, chats and leads
+  removed; bookings, payments, packages, psychologist periods and case history stay. Managers lost clients.delete.
+- Error alerts: instrumentation onRequestError + background worker failures email ADMIN_EMAILS (src/lib/error-alerts.ts,
+  once per error per hour, 20/day, query strings dropped). Uptime: .github/workflows/uptime.yml every 15 min checks
+  book.mindlap.in health, mindlap.in and the Worker; a failed run emails the repo owner.
+- Login, forgot and reset password fields have aria-labels. Collect route reads WEBSITE_API_URL (defaults to the Worker).
+- OPEN for Aflah: Lightsail restore test of the daily DB backup; staging environment; making this repo private needs
+  a deploy key on the server first (deploy.sh fetches anonymously).
+
 ## 2026-11-29 · Claude Code · Therapist performance counts paid sessions only; follow-up Reschedule always works
 
 - performance.repository sessionFacts: only paymentStatus paid / not_required and not note_waived not_paid (unpaid
