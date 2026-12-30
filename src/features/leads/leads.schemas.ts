@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { toE164 } from "@/features/shared/phone";
-import { LEAD_STATUSES, LOST_REASONS } from "./leads.dto";
+import { LEAD_STATUSES, LEAD_TEMPERATURES, LOST_REASONS } from "./leads.dto";
 
 const phone = z.string().transform((raw, ctx) => {
   const e164 = toE164(raw);
@@ -30,6 +30,8 @@ const blank = (v: unknown) => (v === "" || v === undefined ? null : v);
 
 export const leadUpdateInput = z.object({
   status: z.enum(LEAD_STATUSES),
+  /** Left out keeps what it was (dragging a card); empty clears it. */
+  temperature: z.preprocess((v) => (v === "" ? null : v), z.enum(LEAD_TEMPERATURES).nullable().optional()),
   followUpOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-11-03").nullable().or(z.literal("").transform(() => null)),
   notes: text(4000).nullable(),
   lostReason: z.preprocess(blank, z.enum(LOST_REASONS).nullable()).default(null),

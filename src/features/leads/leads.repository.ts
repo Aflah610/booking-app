@@ -5,7 +5,7 @@ import { booking, client, clientPackage, lead, service, servicePackage, staff } 
 import { writeAudit } from "@/features/audit/audit.repository";
 import type { AuditEntry } from "@/features/audit/audit.types";
 import type { AccessRole } from "@/features/access/permissions";
-import { type CaptureResult, type DealStage, type LeadDTO, type WebsiteDeal, type LeadSource, type LeadStatus, type LeadSummaryRow, type LostReason } from "./leads.dto";
+import { type CaptureResult, type DealStage, type LeadDTO, type WebsiteDeal, type LeadSource, type LeadStatus, type LeadSummaryRow, type LeadTemperature, type LostReason } from "./leads.dto";
 
 const dealBooking = alias(booking, "deal_booking");
 
@@ -21,6 +21,7 @@ const columns = {
   assignedTo: lead.assignedTo,
   assignedName: staff.name,
   status: lead.status,
+  temperature: lead.temperature,
   followUpOn: lead.followUpOn,
   notes: lead.notes,
   lastMessageAt: lead.lastMessageAt,
@@ -97,8 +98,8 @@ export function createLeadsRepository(db: Db) {
      * Newest activity first. `assignedTo` limits to one person's leads; `statuses` to those states; `from`/`to` (instants) to when
      * they came in, or when they closed with `byClosed`; `followUpBy` (YYYY-MM-DD) to open follow-ups due by then.
      */
-    list({ assignedTo, statuses, source, from, to, followUpBy, q, byClosed = false, limit = 300 }: {
-      assignedTo?: string; statuses?: readonly LeadStatus[]; source?: LeadSource; from?: Date; to?: Date; followUpBy?: string;
+    list({ assignedTo, statuses, source, temperature, from, to, followUpBy, q, byClosed = false, limit = 300 }: {
+      assignedTo?: string; statuses?: readonly LeadStatus[]; source?: LeadSource; temperature?: LeadTemperature; from?: Date; to?: Date; followUpBy?: string;
       q?: string; byClosed?: boolean; limit?: number;
     }): Promise<LeadDTO[]> {
       const digits = q?.replace(/\D/g, "") ?? "";
@@ -109,6 +110,7 @@ export function createLeadsRepository(db: Db) {
           assignedTo ? eq(lead.assignedTo, assignedTo) : undefined,
           statuses?.length ? inArray(lead.status, [...statuses]) : undefined,
           source ? eq(lead.source, source) : undefined,
+          temperature ? eq(lead.temperature, temperature) : undefined,
           from ? gte(when, from) : undefined,
           to ? lt(when, to) : undefined,
           followUpBy ? and(open, lte(lead.followUpOn, followUpBy)) : undefined,
@@ -309,7 +311,7 @@ export function createLeadsRepository(db: Db) {
     },
 
     update(id: string, data: {
-      status?: LeadStatus; followUpOn?: string | null; notes?: string | null; assignedTo?: string | null; closedAt?: Date | null;
+      status?: LeadStatus; temperature?: LeadTemperature | null; followUpOn?: string | null; notes?: string | null; assignedTo?: string | null; closedAt?: Date | null;
       lostReason?: LostReason | null; dealAmountPaise?: number | null; dealNote?: string | null;
     }, audit: AuditEntry) {
       return db.transaction(async (tx) => {

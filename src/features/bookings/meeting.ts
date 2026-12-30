@@ -9,6 +9,14 @@ export function isOnlineSession(b: { meetingType: "in_person" | "google_meet"; m
   return b.meetingType === "google_meet";
 }
 
+/**
+ * Whether the client may have the meeting link: only once the session is paid (package and wallet credit count) or when
+ * nothing is due. Partly paid is still pending.
+ */
+export function meetingLinkOpen(b: { paymentStatus: "pending" | "paid" | "failed" | "not_required" }): boolean {
+  return b.paymentStatus === "paid" || b.paymentStatus === "not_required";
+}
+
 /** What clients see: a ready link, one on its way, or nothing (in-person). */
 export type MeetingState = "none" | "ready" | "pending";
 export function meetingState(b: { meetingUrl: string | null; online: boolean }): MeetingState {

@@ -6,7 +6,7 @@ import { app } from "@/features/container";
 import { bookingReference, isConfirmedSession } from "@/features/bookings/bookings.dto";
 import { addDays } from "@/features/availability/slots";
 import { isDomainError } from "@/features/shared/errors";
-import { isOnlineSession } from "@/features/bookings/meeting";
+import { isOnlineSession, meetingLinkOpen } from "@/features/bookings/meeting";
 import { allowed, isFrontDesk, requireStaff } from "@/lib/session";
 import { zonedToUtc } from "@/lib/time";
 import { isoDay, longDayLabel, NO_SHOW_BY_LABEL, PAYMENT_LABEL, timeLabel } from "@/lib/format";
@@ -120,6 +120,7 @@ export default async function BookingPage({
               if (b.meetingUrl) {
                 return (
                   <div className="grid gap-3 text-sm">
+                    {live && !meetingLinkOpen(b) && <p className="font-medium text-red-700">Payment pending. Don&apos;t send this link to the client until they have paid.</p>}
                     <p className="flex flex-wrap items-center gap-3">
                       <a className="btn-join" href={b.meetingUrl} target="_blank" rel="noreferrer">Join now</a>
                       <span className="min-w-0 break-all text-zinc-600">{b.meetingUrl}</span>
@@ -135,10 +136,11 @@ export default async function BookingPage({
                 );
               }
               if (online) {
-                const blocked = b.slotReleased ? null : !conn ? "No Google Calendar is connected for these sessions. An admin can choose the shared calendar in Settings." : !conn.createMeetLinks ? "Meet links are switched off for the calendar used by this session." : !conn.pushBookings ? "The calendar used by this session isn't receiving bookings (turned off in its settings)." : conn.errorCount >= 5 ? `Google Calendar sync has stopped: ${conn.lastError ?? "reconnect needed"}.` : null;
+                const unpaid = !meetingLinkOpen(b);
+                const blocked = b.slotReleased || unpaid ? null : !conn ? "No Google Calendar is connected for these sessions. An admin can choose the shared calendar in Settings." : !conn.createMeetLinks ? "Meet links are switched off for the calendar used by this session." : !conn.pushBookings ? "The calendar used by this session isn't receiving bookings (turned off in its settings)." : conn.errorCount >= 5 ? `Google Calendar sync has stopped: ${conn.lastError ?? "reconnect needed"}.` : null;
                 return (
                   <div className="grid gap-3 text-sm">
-                    <p className={blocked ? "font-medium text-red-700" : "text-zinc-600"}>{b.slotReleased ? "This slot has been released. No meeting link is being prepared." : blocked ?? "The link is being prepared and appears here within about a minute."}</p>
+                    <p className={blocked ? "font-medium text-red-700" : "text-zinc-600"}>{b.slotReleased ? "This slot has been released. No meeting link is being prepared." : unpaid ? "Payment pending. The link is made, and sent to the client, once the session is paid." : blocked ?? "The link is being prepared and appears here within about a minute."}</p>
                     {live && (
                       <div className="flex flex-wrap items-center gap-2">
                         <form action={manualMeetingAction.bind(null, b.id)} className="flex flex-wrap gap-2">

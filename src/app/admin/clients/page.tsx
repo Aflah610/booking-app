@@ -22,13 +22,22 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   const caseStatus = me.clinicalAdmin || (["casenotes.write", "casenotes.read_all", "casenotes.pending"] as const).some((p) => allowed(me, p));
   const tz = (await app().settings.get()).timezone;
   const range = dayRange(sp.from, sp.to, tz);
-  const [rows, team, therapistRoles] = await Promise.all([
+  const [rows, team, therapistRoles, counts] = await Promise.all([
     app().clients.directory({ q: sp.q, searchContact: contact, therapist: everyone ? sp.therapist : undefined, treatedBy: everyone ? undefined : me.id, ...range }),
     everyone ? app().staff.list() : Promise.resolve([]),
     app().access.rolesWith("casenotes.write"),
+    everyone ? app().clients.therapistCounts() : Promise.resolve([]),
   ]);
-  const therapists = team.filter((m) => therapistRoles.includes(m.accessRole) || rows.some((r) => r.therapistId === m.id));
-  const filters = [sp.therapist, range.from || range.to].filter(Boolean).length;
+  // A tab per psychologist: everyone working now, and past ones who still have clients.
+  const clientsOf = new Map(counts.map((r) => [r.staffId ?? "unassigned", r.clients]));
+  const tabs = [
+    { key: "", label: "All clients", n: counts.reduce((t, r) => t + r.clients, 0) },
+    ...team.filter((m) => (m.active && therapistRoles.includes(m.accessRole)) || clientsOf.has(m.id))
+      .sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name))
+      .map((m) => ({ key: m.id, label: m.active ? m.name : `${m.name} (past)`, n: clientsOf.get(m.id) ?? 0 })),
+    { key: "unassigned", label: "Unassigned", n: clientsOf.get("unassigned") ?? 0 },
+  ];
+  const filters = [range.from || range.to].filter(Boolean).length;
   const today = isoDay(new Date(), tz);
   const href = (patch: Record<string, string>) => `?${new URLSearchParams(Object.entries({ ...sp, error: "", ...patch }).filter(([, v]) => v) as [string, string][])}`;
 
@@ -45,6 +54,15 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
         </div>}
       />
       <Notice error={sp.error} />
+      {everyone && (
+        <nav className="tabs max-w-full flex-wrap" aria-label="Clients by psychologist">
+          {tabs.map((t) => (
+            <Link key={t.key} href={href({ therapist: t.key })} className={`tab ${(sp.therapist ?? "") === t.key ? "tab-active" : ""}`} aria-current={(sp.therapist ?? "") === t.key ? "page" : undefined}>
+              {t.label} <span className="tabular-nums text-zinc-500">{t.n}</span>
+            </Link>
+          ))}
+        </nav>
+      )}
       <div className="mb-6 flex flex-wrap items-start gap-2">
         <form className="flex max-w-md flex-1 gap-2" action="/admin/clients">
           {Object.entries({ therapist: sp.therapist, from: sp.from, to: sp.to }).map(([k, v]) => v && <input key={k} type="hidden" name={k} value={v} />)}
@@ -59,15 +77,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
             </summary>
             <form action="/admin/clients" className="card mt-2 flex flex-wrap items-end gap-3 p-4">
               {sp.q && <input type="hidden" name="q" value={sp.q} />}
-              <div>
-                <label className="label" htmlFor="therapist">Psychologist</label>
-                <select className="input w-auto" id="therapist" name="therapist" defaultValue={sp.therapist ?? ""}>
-                  <option value="">All psychologists</option>
-                  <option value="unassigned">Unassigned clients</option>
-                  <optgroup label="Active">{therapists.filter((m) => m.active).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</optgroup>
-                  {therapists.some((m) => !m.active) && <optgroup label="Past">{therapists.filter((m) => !m.active).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</optgroup>}
-                </select>
-              </div>
+              {sp.therapist && <input type="hidden" name="therapist" value={sp.therapist} />}
               <fieldset className="flex flex-wrap items-end gap-2">
                 <legend className="label">Registered between</legend>
                 <input className="input w-auto" name="from" type="date" defaultValue={sp.from ?? ""} aria-label="From" />
@@ -75,7 +85,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
                 <input className="input w-auto" name="to" type="date" defaultValue={sp.to ?? ""} aria-label="To" />
               </fieldset>
               <button className="btn" type="submit">Apply</button>
-              {filters > 0 && <Link className="btn-ghost" href={href({ therapist: "", from: "", to: "" })}>Clear</Link>}
+              {filters > 0 && <Link className="btn-ghost" href={href({ from: "", to: "" })}>Clear</Link>}
             </form>
           </details>
         )}
@@ -97,7 +107,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
           </thead>
           <tbody>
             {rows.length === 0 && (
-              <tr><td colSpan={9} className="py-10 text-center text-zinc-600">No clients{sp.q || filters ? " match these filters" : everyone ? " yet" : " assigned to you yet"}.</td></tr>
+              <tr><td colSpan={9} className="py-10 text-center text-zinc-600">No clients{sp.q || filters || sp.therapist ? " match these filters" : everyone ? " yet" : " assigned to you yet"}.</td></tr>
             )}
             {rows.map((c) => {
               const age = clientAge(c, today);

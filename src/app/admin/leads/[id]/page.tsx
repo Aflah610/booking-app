@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { app } from "@/features/container";
-import { LEAD_SOURCE_LABEL, LEAD_STATUSES, LEAD_STATUS_LABEL, LOST_REASONS, LOST_REASON_LABEL } from "@/features/leads/leads.dto";
+import { LEAD_SOURCE_LABEL, LEAD_STATUSES, LEAD_STATUS_LABEL, LEAD_TEMPERATURES, LEAD_TEMPERATURE_LABEL, LOST_REASONS, LOST_REASON_LABEL } from "@/features/leads/leads.dto";
 import { isDomainError } from "@/features/shared/errors";
 import { dateLabel, dayLabel, phoneLabel, timeLabel } from "@/lib/format";
 import { allowed, requireStaff } from "@/lib/session";
 import { Notice } from "@/components/Notice";
 import { reassignLeadAction, updateLeadAction } from "../actions";
+import { TemperatureBadge } from "../TemperatureBadge";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Lead" };
@@ -40,6 +41,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-2xl font-semibold tracking-tight">{l.clientName}</h1>
             <span className="badge">{LEAD_STATUS_LABEL[l.status]}</span>
+            <TemperatureBadge value={l.temperature} />
           </div>
           <p className="mt-1 text-sm text-zinc-600">
             {phoneLabel(l.clientPhone)} · {LEAD_SOURCE_LABEL[l.source]} · came in {dayLabel(l.createdAt, tz)}, {timeLabel(l.createdAt, tz)}
@@ -61,6 +63,13 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
             <label className="label" htmlFor="status">Status</label>
             <select className="input" id="status" name="status" defaultValue={l.status}>
               {LEAD_STATUSES.map((st) => <option key={st} value={st}>{LEAD_STATUS_LABEL[st]}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="label" htmlFor="temperature">Lead temperature</label>
+            <select className="input" id="temperature" name="temperature" defaultValue={l.temperature ?? ""}>
+              <option value="">Not set</option>
+              {LEAD_TEMPERATURES.map((t) => <option key={t} value={t}>{LEAD_TEMPERATURE_LABEL[t]}</option>)}
             </select>
           </div>
           <div>

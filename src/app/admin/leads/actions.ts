@@ -18,6 +18,7 @@ export async function updateLeadAction(id: string, form: FormData) {
   await act(`/admin/leads/${id}`, "Saved", () =>
     app().leads.update(me, id, {
       status: str(form, "status"),
+      temperature: str(form, "temperature"),
       followUpOn: str(form, "followUpOn") || null,
       notes: optional(form, "notes"),
       lostReason: str(form, "lostReason"),

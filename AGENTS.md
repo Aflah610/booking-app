@@ -29,6 +29,8 @@ project for the same owner, Aflah.
 - Calendar is paid-only for every role: query paymentStatus=paid before limits and exclude cancelled/released
   slots. Fully package/wallet-covered sessions are paid; pending, failed, partial-credit and free/not_required
   attempts stay out of Calendar. Their records remain available in Bookings for recovery and audit.
+- Clients get a meeting link only once the session is paid or nothing is due (meetingLinkOpen): no calendar event/Google
+  invite, join redirect or join-link reminder before that. Keep new client messages behind the same check.
 - Availability is controlled by managers, CCD and admins (availability.manage), never by psychologists
   by default, including their own hours, date overrides and time off. /admin/availability is the therapist
   picker; CCD availability access does not grant staff-profile, role, price or Google-connection management.

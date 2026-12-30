@@ -414,6 +414,13 @@
       "when": 1794920069468,
       "tag": "0058_firm_name_and_keep_records",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1798630923382,
+      "tag": "0059_lead_temperature",
+      "breakpoints": true
     }
   ]
 }

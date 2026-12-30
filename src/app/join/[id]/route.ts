@@ -1,5 +1,5 @@
 import { app } from "@/features/container";
-import { isOnlineSession } from "@/features/bookings/meeting";
+import { isOnlineSession, meetingLinkOpen } from "@/features/bookings/meeting";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +41,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     return new Response("Not found", { status: 404 });
   }
   if (b.status === "cancelled") return page("This session was cancelled", "There is nothing to join. Please contact the firm if you think this is a mistake.");
+  if (!meetingLinkOpen(b)) return page("Payment pending", "Your session link opens here once the payment for this booking is received. If you have already paid, please contact us.");
   if (b.meetingUrl) return Response.redirect(b.meetingUrl, 302);
   const firm = await settings.get();
   if (isOnlineSession(b, firm.meetEnabled)) {

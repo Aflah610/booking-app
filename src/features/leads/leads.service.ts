@@ -79,6 +79,7 @@ export function createLeadsService({ leadsRepo, salesRoles }: {
         assignedTo: isManager(viewer) ? opts.assignedTo : viewer.id,
         statuses,
         source: opts.source,
+        temperature: opts.temperature,
         from: opts.from ? dayStart(opts.from, timeZone) : undefined,
         to: opts.to ? dayStart(nextDay(opts.to), timeZone) : undefined,
         followUpBy: opts.followUpBy,
@@ -87,14 +88,14 @@ export function createLeadsService({ leadsRepo, salesRoles }: {
     },
 
     /** The leads board: each stage's newest leads (up to `perColumn`) and how many there are in all. */
-    async board(viewer: LeadViewer, opts: { assignedTo?: string; q?: string; source?: LeadFilters["source"] } = {}, perColumn = 100) {
+    async board(viewer: LeadViewer, opts: { assignedTo?: string; q?: string; source?: LeadFilters["source"]; temperature?: LeadFilters["temperature"] } = {}, perColumn = 100) {
       if (!canUseLeads(viewer)) throw new DomainError("forbidden", "Only sales executives, managers and admins can see leads");
       const assignedTo = isManager(viewer) ? opts.assignedTo : viewer.id;
       const [counts, ...columns] = await Promise.all([
         leadsRepo.countByStatus(assignedTo),
-        ...BOARD_STATUSES.map((status) => leadsRepo.list({ assignedTo, statuses: [status], q: opts.q, source: opts.source, limit: perColumn })),
+        ...BOARD_STATUSES.map((status) => leadsRepo.list({ assignedTo, statuses: [status], q: opts.q, source: opts.source, temperature: opts.temperature, limit: perColumn })),
       ]);
-      return BOARD_STATUSES.map((status, i) => ({ status, count: opts.q || opts.source ? columns[i].length : counts[status] ?? 0, leads: columns[i] }));
+      return BOARD_STATUSES.map((status, i) => ({ status, count: opts.q || opts.source || opts.temperature ? columns[i].length : counts[status] ?? 0, leads: columns[i] }));
     },
 
     /** Website visitors who tried to book: Payment pending (48 hours), Closed won (paid), Closed lost (didn't pay in time). */
@@ -169,6 +170,7 @@ export function createLeadsService({ leadsRepo, salesRoles }: {
         id,
         {
           status: d.status,
+          temperature: d.temperature,
           followUpOn: closing ? null : d.followUpOn,
           notes: d.notes,
           closedAt: closing ? (current.status === d.status && current.closedAt ? current.closedAt : now) : null,

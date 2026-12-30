@@ -3,6 +3,24 @@
 Newest first. One entry per finished piece of work: date, agent, what changed, what is live, what is open.
 The website has its own log in the `mindlap-therapy` repo (`docs/WORKLOG.md`).
 
+## 2026-12-30 · Claude Code · Team requests: links only after payment, CCD edit mobile, clients per psychologist, lead temperature
+
+- Meeting links wait for payment (meetingLinkOpen in bookings/meeting.ts: paid or not_required). Cause: the Google event
+  was made at booking time, so Google emailed the Meet invite, and reminders and /join never checked payment. Now an
+  unpaid booking gets no calendar event; payment queues it (also "Mark as paid", which announces meeting_changed).
+  /join and /manage say "Payment pending"; {{meeting_link}} is empty while unpaid; join-link reminders to the client are
+  skipped. The booking page warns staff. The slot itself is still held in the app. Links already sent by Google before
+  this change can't be taken back; their events are kept as they were.
+- Edit client > Mobile number (clients.view + clients.contact: CCD, managers, admins): clients.changePhone. Refuses a
+  number on another record, also in the Bin (merge instead). The audit log never holds the number.
+- Clients page: a tab per psychologist with the number of current clients, plus Unassigned (clients.therapistCounts).
+  Replaces the Psychologist dropdown in Filters.
+- Leads: temperature Hot / Warm / Cold (lead.temperature, migration 0059): set on the lead, badge on board cards, column in
+  the list, filter on both. Dragging a card keeps it.
+- Migration 0059 also makes Ameen Dev past staff (off Availability and bookings). Undo: tick Current staff on his profile.
+- Tests: unpaid-meeting-link, client-phone, lead-temperature.
+- OPEN: check whether Ameen Dev has any upcoming sessions or assigned clients to hand over.
+
 ## 2026-12-03 · Claude Code · Audit fixes: safe deploys, records kept on delete, firm name, Next.js security
 
 From the 3 Dec audit (Aflah approved the fixes).

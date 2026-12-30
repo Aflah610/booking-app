@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { app } from "@/features/container";
-import { LEAD_SOURCE_LABEL, LEAD_STATUSES, LEAD_STATUS_LABEL, LOST_REASON_LABEL, type LeadSource, type LeadStatus } from "@/features/leads/leads.dto";
+import { LEAD_SOURCE_LABEL, LEAD_STATUSES, LEAD_STATUS_LABEL, LEAD_TEMPERATURES, LEAD_TEMPERATURE_LABEL, LOST_REASON_LABEL, type LeadSource, type LeadStatus, type LeadTemperature } from "@/features/leads/leads.dto";
 import { canUseLeads } from "@/features/leads/leads.service";
 import { dateLabel, dayLabel, isoDay, phoneLabel, timeLabel } from "@/lib/format";
 import { allowed, requireStaff } from "@/lib/session";
@@ -9,6 +9,7 @@ import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/Shell";
 import { LeadsBoard } from "./LeadsBoard";
 import { OnlinePanel } from "./OnlinePanel";
+import { TemperatureBadge } from "./TemperatureBadge";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Leads" };
@@ -23,7 +24,7 @@ const day = (d: string) => dateLabel(new Date(`${d}T12:00:00Z`), "UTC");
 const daysBefore = (today: string, n: number) => new Date(Date.parse(`${today}T12:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
 const isDay = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined);
 
-type Search = { layout?: string; view?: string; q?: string; staff?: string; status?: string; source?: string; from?: string; to?: string; period?: string; error?: string; ok?: string };
+type Search = { layout?: string; view?: string; q?: string; staff?: string; status?: string; source?: string; temperature?: string; from?: string; to?: string; period?: string; error?: string; ok?: string };
 
 export default async function LeadsPage({ searchParams }: { searchParams: Promise<Search> }) {
   const me = await requireStaff();
@@ -37,6 +38,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const today = isoDay(new Date(), tz);
   const status = sp.status && (LEAD_STATUSES as readonly string[]).includes(sp.status) ? (sp.status as LeadStatus) : undefined;
   const source = sp.source && sp.source in LEAD_SOURCE_LABEL ? (sp.source as LeadSource) : undefined;
+  const temperature = (LEAD_TEMPERATURES as readonly string[]).includes(sp.temperature ?? "") ? (sp.temperature as LeadTemperature) : undefined;
   const from = isDay(sp.from);
   const to = isDay(sp.to);
   const assignedTo = sp.staff && sp.staff !== "all" ? sp.staff : undefined;
@@ -72,11 +74,15 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
             <option value="">Any source</option>
             {Object.entries(LEAD_SOURCE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
+          <select className="input w-auto" name="temperature" defaultValue={temperature ?? ""} aria-label="Lead temperature">
+            <option value="">Any temperature</option>
+            {LEAD_TEMPERATURES.map((t) => <option key={t} value={t}>{LEAD_TEMPERATURE_LABEL[t]}</option>)}
+          </select>
           <button className="btn-ghost" type="submit">Show</button>
         </form>
         <Notice error={sp.error} ok={sp.ok} />
         <OnlinePanel team={sales} meId={me.id} manager={manager} />
-        <LeadsBoard me={me} q={q} assignedTo={boardFor} source={source} tz={tz} showOwner={manager && !boardFor} />
+        <LeadsBoard me={me} q={q} assignedTo={boardFor} source={source} temperature={temperature} tz={tz} showOwner={manager && !boardFor} />
       </>
     );
   }
@@ -88,7 +94,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           view: view === "lost" ? "closed" : view === "all" ? "all" : "open",
           status: view === "lost" ? "lost" : status,
           followUpBy: view === "followups" ? today : undefined,
-          source, from, to, assignedTo, q,
+          source, temperature, from, to, assignedTo, q,
         }, tz),
     manager ? app().leads.assignable() : Promise.resolve([]),
     app().leads.salesTeam(me),
@@ -96,7 +102,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   ]);
   const qs = (patch: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
-    for (const [k, v] of Object.entries({ layout: "list", view, q: sp.q, staff: sp.staff, status: sp.status, source: sp.source, from: sp.from, to: sp.to, period: sp.period, ...patch })) if (v) p.set(k, v);
+    for (const [k, v] of Object.entries({ layout: "list", view, q: sp.q, staff: sp.staff, status: sp.status, source: sp.source, temperature: sp.temperature, from: sp.from, to: sp.to, period: sp.period, ...patch })) if (v) p.set(k, v);
     return `/admin/leads?${p}`;
   };
   const totals = summary.reduce((t, r) => ({ newLeads: t.newLeads + r.newLeads, contacted: t.contacted + r.contacted, converted: t.converted + r.converted, dealPaise: t.dealPaise + r.dealPaise }), { newLeads: 0, contacted: 0, converted: 0, dealPaise: 0 });
@@ -177,6 +183,12 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
             {Object.entries(LEAD_SOURCE_LABEL).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select>
         )}
+        {!deals && (
+          <select className="input w-auto" name="temperature" defaultValue={temperature ?? ""} aria-label="Lead temperature">
+            <option value="">Any temperature</option>
+            {LEAD_TEMPERATURES.map((t) => <option key={t} value={t}>{LEAD_TEMPERATURE_LABEL[t]}</option>)}
+          </select>
+        )}
         {manager && (
           <select className="input w-auto" name="staff" defaultValue={sp.staff ?? ""} aria-label="Assigned to">
             <option value="">Everyone</option>
@@ -186,7 +198,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         <label className="text-xs text-zinc-600">{deals ? "Closed from" : "Came in from"}<input className="input mt-1 w-auto" type="date" name="from" defaultValue={from ?? ""} /></label>
         <label className="text-xs text-zinc-600">to<input className="input mt-1 w-auto" type="date" name="to" defaultValue={to ?? ""} /></label>
         <button className="btn-ghost" type="submit">Filter</button>
-        {(sp.q || sp.status || sp.source || sp.staff || sp.from || sp.to) && <Link className="btn-ghost" href={qs({ q: undefined, status: undefined, source: undefined, staff: undefined, from: undefined, to: undefined })}>Clear</Link>}
+        {(sp.q || sp.status || sp.source || sp.temperature || sp.staff || sp.from || sp.to) && <Link className="btn-ghost" href={qs({ q: undefined, status: undefined, source: undefined, temperature: undefined, staff: undefined, from: undefined, to: undefined })}>Clear</Link>}
       </form>
 
       {deals ? (
@@ -214,9 +226,9 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       ) : (
         <div className="card overflow-x-auto">
           <table className="table">
-            <thead><tr><th>Name</th><th>Mobile</th><th>From</th>{manager && <th>Assigned to</th>}<th>Status</th><th>{view === "lost" ? "Why" : "Follow up"}</th><th>Last message</th></tr></thead>
+            <thead><tr><th>Name</th><th>Mobile</th><th>From</th>{manager && <th>Assigned to</th>}<th>Status</th><th>Temperature</th><th>{view === "lost" ? "Why" : "Follow up"}</th><th>Last message</th></tr></thead>
             <tbody>
-              {rows.length === 0 && <tr><td colSpan={manager ? 7 : 6} className="py-10 text-center text-zinc-600">{view === "followups" ? "No follow-ups due today." : "No leads here."}</td></tr>}
+              {rows.length === 0 && <tr><td colSpan={manager ? 8 : 7} className="py-10 text-center text-zinc-600">{view === "followups" ? "No follow-ups due today." : "No leads here."}</td></tr>}
               {rows.map((l) => (
                 <tr key={l.id} className="row-link">
                   <td><Link className="row-link-target font-medium" href={`/admin/leads/${l.id}`}>{l.clientName}</Link></td>
@@ -224,6 +236,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                   <td className="text-zinc-600">{l.adHeadline ?? LEAD_SOURCE_LABEL[l.source]}</td>
                   {manager && <td>{l.assignedName ?? <span className="text-red-700">Not assigned</span>}</td>}
                   <td><span className={`badge ${l.status === "new" ? "border-black font-medium" : ""}`}>{LEAD_STATUS_LABEL[l.status]}</span></td>
+                  <td>{l.temperature ? <TemperatureBadge value={l.temperature} /> : "–"}</td>
                   <td className="whitespace-nowrap text-zinc-600">
                     {view === "lost"
                       ? (l.lostReason ? LOST_REASON_LABEL[l.lostReason] : "–")

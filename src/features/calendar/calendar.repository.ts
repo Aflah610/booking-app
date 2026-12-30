@@ -123,6 +123,7 @@ export function createCalendarRepository(db: Db) {
           staffEmail: staff.email,
           meetStaffId: sql<string | null>`(select ${business.meetStaffId} from ${business} where ${business.id} = 1)`,
           status: booking.status,
+          paymentStatus: booking.paymentStatus,
           slotReleased: booking.slotReleased,
           startsAt: booking.startsAt,
           endsAt: booking.endsAt,

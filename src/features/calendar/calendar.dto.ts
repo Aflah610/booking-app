@@ -37,6 +37,7 @@ export interface CalendarBookingDTO {
   /** The firm calendar that stands in for staff who haven't connected their own (Settings > Online sessions). */
   meetStaffId: string | null;
   status: "upcoming" | "completed" | "cancelled" | "no_show";
+  paymentStatus: "pending" | "paid" | "failed" | "not_required";
   slotReleased: boolean;
   startsAt: Date;
   endsAt: Date;

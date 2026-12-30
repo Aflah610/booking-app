@@ -5,7 +5,7 @@ import { booking, caseHistory, client, clientTherapist, creditPurchase, followUp
 import { writeAudit } from "@/features/audit/audit.repository";
 import type { AuditEntry } from "@/features/audit/audit.types";
 import { OPEN_REQUEST_STATUSES } from "@/features/follow-up-desk/follow-up-desk.dto";
-import type { ClientContact, ClientDirectoryFilters, ClientDirectoryRow, ClientDTO, TherapistPeriodDTO } from "./clients.dto";
+import type { ClientContact, ClientDirectoryFilters, ClientDirectoryRow, ClientDTO, ClientTherapistCount, TherapistPeriodDTO } from "./clients.dto";
 
 export const clientColumns = {
   id: client.id,
@@ -167,6 +167,28 @@ export function createClientsRepository(db: Db) {
         if (row) await writeAudit(tx, audit);
         return row ?? null;
       });
+    },
+
+    /** A new mobile number replaces the old one, including the unreadable number kept from MCH. */
+    changePhone(id: string, phoneE164: string, audit: AuditEntry) {
+      return db.transaction(async (tx) => {
+        const [row] = await tx.update(client).set({ phoneE164, phoneAsEntered: null }).where(and(eq(client.id, id), isNull(client.deletedAt))).returning(clientColumns);
+        if (row) await writeAudit(tx, audit);
+        return row ?? null;
+      });
+    },
+
+    /** How many registered clients each psychologist has now; a null id is the clients with none. */
+    async therapistCounts(): Promise<ClientTherapistCount[]> {
+      const rows = await db.execute(sql`
+        select t.staff_id as "staffId", s.name, coalesce(s.active, true) as active, count(*)::int as clients
+        from client c
+        left join client_therapist t on t.client_id = c.id and t.ends_at is null
+        left join staff s on s.id = t.staff_id
+        where ${registeredClientWhere("c")}
+        group by t.staff_id, s.name, s.active
+        order by s.name nulls last`);
+      return rows.rows as ClientTherapistCount[];
     },
 
     /**

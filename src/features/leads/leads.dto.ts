@@ -20,6 +20,11 @@ export const LEAD_STATUS_LABEL: Record<LeadStatus, string> = {
   converted: "Converted",
 };
 
+/** How likely they are to book, set by whoever works the lead; null until someone has judged it. */
+export const LEAD_TEMPERATURES = ["hot", "warm", "cold"] as const;
+export type LeadTemperature = (typeof LEAD_TEMPERATURES)[number];
+export const LEAD_TEMPERATURE_LABEL: Record<LeadTemperature, string> = { hot: "Hot", warm: "Warm", cold: "Cold" };
+
 export const LOST_REASONS = ["price", "not_interested", "no_reply", "wrong_number", "other"] as const;
 export type LostReason = (typeof LOST_REASONS)[number];
 
@@ -50,6 +55,7 @@ export type LeadDTO = {
   assignedTo: string | null;
   assignedName: string | null;
   status: LeadStatus;
+  temperature: LeadTemperature | null;
   /** YYYY-MM-DD. */
   followUpOn: string | null;
   notes: string | null;
@@ -68,6 +74,7 @@ export type LeadFilters = {
   status?: LeadStatus;
   assignedTo?: string;
   source?: LeadSource;
+  temperature?: LeadTemperature;
   /** YYYY-MM-DD, by the day the lead came in (firm's time zone). */
   from?: string;
   to?: string;

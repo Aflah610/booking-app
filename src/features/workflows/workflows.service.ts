@@ -6,7 +6,7 @@ import { DomainError } from "@/features/shared/errors";
 import { isUuid } from "@/features/shared/validation";
 import { bookingReference, type BookingEvent } from "@/features/bookings/bookings.dto";
 import { longDayLabel, timeLabel } from "@/lib/format";
-import { isOnlineSession } from "@/features/bookings/meeting";
+import { isOnlineSession, meetingLinkOpen } from "@/features/bookings/meeting";
 import { addToCalendarLinks } from "@/lib/ics";
 import { renderBrandedEmail } from "./email-design";
 import { render, type TemplateVars } from "./templates";
@@ -53,6 +53,8 @@ export function paidSession(b: Pick<BookingDTO, "paymentStatus" | "slotReleased"
 }
 
 const toStaffMember = (w: WorkflowDTO) => (w.channel === "email" || w.channel === "whatsapp") && (w.config as { recipient?: string }).recipient === "staff";
+
+const mentionsMeetingLink = (w: WorkflowDTO) => /\{\{\s*meeting_link\s*\}\}/.test(JSON.stringify(w.config));
 
 export function createWorkflowsService(deps: {
   workflowsRepo: WorkflowsRepository;
@@ -140,10 +142,10 @@ export function createWorkflowsService(deps: {
     };
   }
 
-  /** The join link for an online session, valid from the moment of booking even if Google is still making the Meet link. */
+  /** The join link for a paid online session (empty until it is paid), valid from the moment of booking even if Google is still making the Meet link. */
   function meetingLink(ctx: BookingContextDTO, firm: Firm): string {
     const online = isOnlineSession(ctx, firm.meetEnabled) || Boolean(ctx.meetingUrl);
-    return online ? joinLink?.(ctx.bookingId) ?? "" : "";
+    return online && meetingLinkOpen(ctx) ? joinLink?.(ctx.bookingId) ?? "" : "";
   }
 
   function vars(ctx: BookingContextDTO, firm: Firm): TemplateVars {
@@ -177,6 +179,11 @@ export function createWorkflowsService(deps: {
     firm: Firm,
   ): { msg: OutgoingMessage; to: string; summary: string } | { skip: string } {
     const v = vars(ctx, firm);
+    // A reminder built around the join link waits for the payment; the confirmation sent on payment carries the link.
+    // WhatsApp also refuses a template with an empty value. Other emails still go, without the link.
+    if (w.channel !== "webhook" && !toStaffMember(w) && !meetingLinkOpen(ctx) && mentionsMeetingLink(w) && (w.channel === "whatsapp" || TIME_BASED.includes(w.trigger))) {
+      return { skip: "Not paid yet, so the meeting link is not sent" };
+    }
     if (w.channel === "email") {
       const c = w.config as EmailConfig;
       // Psychologists hear only about sessions that are on, never about unpaid or failed online attempts.

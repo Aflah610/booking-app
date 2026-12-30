@@ -335,6 +335,8 @@ export const lead = pgTable("lead", {
   /** When it was last given to someone; the round robin goes by this, so leads handed out later still count. */
   assignedAt: timestamp("assigned_at", { withTimezone: true }),
   status: text("status").$type<"new" | "attempted" | "contacted" | "junk" | "lost" | "converted">().notNull().default("new"),
+  /** How likely they are to book; null = not judged yet. */
+  temperature: text("temperature").$type<"hot" | "warm" | "cold">(),
   followUpOn: date("follow_up_on", { mode: "string" }),
   notes: text("notes"),
   lastMessageAt: timestamp("last_message_at", { withTimezone: true }),
@@ -351,6 +353,7 @@ export const lead = pgTable("lead", {
   // One open lead per person, so a second message from the same number never makes a second lead.
   uniqueIndex("lead_open_client_idx").on(t.clientId).where(sql`${t.status} not in ('converted', 'lost', 'junk')`),
   index("lead_assignee_idx").on(t.assignedTo, t.createdAt),
+  check("lead_temperature", sql`${t.temperature} in ('hot', 'warm', 'cold')`),
 ]);
 
 /** WhatsApp chat on the leads number, in and out, per person. The person's own words: only leads viewers can open it. */

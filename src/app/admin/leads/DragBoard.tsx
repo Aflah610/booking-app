@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
+import type { LeadTemperature } from "@/features/leads/leads.dto";
 import { moveLeadAction } from "./actions";
+import { TemperatureBadge } from "./TemperatureBadge";
 
-export type DragCard = { id: string; title: string; owner: string | null; when: string; phone: string | null; badge: string | null };
+export type DragCard = { id: string; title: string; owner: string | null; when: string; phone: string | null; badge: string | null; temperature: LeadTemperature | null };
 export type DragColumn = { status: string; title: string; tone: string; count: number; empty: string; cards: DragCard[] };
 
 const TONES: Record<string, string> = {
@@ -196,8 +198,9 @@ function CardBody({ card }: { card: DragCard }) {
       <p className="truncate font-semibold">{card.title}</p>
       {card.owner && <p className="truncate text-zinc-600">{card.owner}</p>}
       <p className="text-xs text-zinc-600">{card.when}</p>
-      {(card.badge || card.phone) && (
+      {(card.temperature || card.badge || card.phone) && (
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+          <TemperatureBadge value={card.temperature} />
           {card.badge && <span className="badge">{card.badge}</span>}
           {card.phone && <span className="text-xs tabular-nums text-zinc-600">{card.phone}</span>}
         </div>

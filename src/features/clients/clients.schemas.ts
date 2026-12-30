@@ -78,6 +78,8 @@ export const clientProfileInput = clientUpdateInput.extend(profileFields);
 /** A client added by staff before any booking. */
 export const clientCreateInput = clientContactInput.extend({ notes: z.string().trim().max(5000).nullish().transform((v) => v || null), ...profileFields });
 
+export const clientPhoneInput = z.object({ phone });
+
 export const assignTherapistInput = z.object({
   staffId: z.string().uuid(),
   reason: z.preprocess(blank, z.string().trim().max(500).nullable().default(null)),

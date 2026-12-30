@@ -86,6 +86,9 @@ export type ClientDirectoryFilters = {
   to?: Date;
 };
 
+/** A psychologist's current clients, for the per-psychologist tabs. */
+export type ClientTherapistCount = { staffId: string | null; name: string | null; active: boolean; clients: number };
+
 /** One period a therapist was assigned to a client, newest first in lists. */
 export type TherapistPeriodDTO = {
   id: string;

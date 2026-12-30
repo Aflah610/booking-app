@@ -3,7 +3,7 @@ import { DomainError } from "@/features/shared/errors";
 import { isUuid } from "@/features/shared/validation";
 import { clientReference, EXIT_REASONS, mchCodeNumber, type ClientDirectoryFilters, type ClientDTO, type ExitReason } from "./clients.dto";
 import type { ClientsRepository } from "./clients.repository";
-import { assignTherapistInput, clientCreateInput, clientProfileInput, clientUpdateInput } from "./clients.schemas";
+import { assignTherapistInput, clientCreateInput, clientPhoneInput, clientProfileInput, clientUpdateInput } from "./clients.schemas";
 
 /** How long a deleted client can be restored before they are deleted for good. */
 export const BIN_DAYS = 30;
@@ -66,6 +66,27 @@ export function createClientsService({ clientsRepo }: { clientsRepo: ClientsRepo
 
     /** The full edit form: contact details plus every profile field. */
     updateProfile: async (actor: Actor, id: string, input: unknown) => save(actor, id, withRegistration(clientProfileInput.parse(input))),
+
+    therapistCounts: () => clientsRepo.therapistCounts(),
+
+    /**
+     * Corrects the client's mobile number. It is how they sign in on the website and where messages go, and it identifies
+     * one person, so a number already on another record is refused.
+     */
+    async changePhone(actor: Actor, id: string, input: unknown): Promise<ClientDTO> {
+      const { phone } = clientPhoneInput.parse(input);
+      const c = await get(id);
+      if (c.phoneE164 === phone) throw new DomainError("invalid", "That is already this client's number");
+      const other = await clientsRepo.findByPhone(phone);
+      if (other) {
+        const where = (await clientsRepo.findBinned(other.id)) ? "in the Bin" : "already saved";
+        throw new DomainError("conflict", `That number belongs to another record ${where}: ${other.name} (${clientReference(other.number)}). If it is the same person, ask an admin to merge the two records`);
+      }
+      // Personal data: the audit row says the number changed, not what it was or is.
+      const row = await clientsRepo.changePhone(id, phone, { actor, action: "change_phone", entity: "client", entityId: id, details: { fields: ["phoneE164"] } });
+      if (!row) throw new DomainError("not_found", `Client ${id} not found`);
+      return row;
+    },
 
     /**
      * Moves a client to the Bin: gone from every list at once, restorable for BIN_DAYS, then deleted for good with their

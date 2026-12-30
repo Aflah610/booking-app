@@ -236,6 +236,16 @@ export async function updateClientProfileAction(clientId: string, form: FormData
   });
 }
 
+/** Coordinators, managers and admins: anyone who may open every client and see contact details. */
+export async function changeClientPhoneAction(clientId: string, form: FormData) {
+  const me = await requirePermission("clients.view");
+  await act(`/admin/clients/${clientId}/edit`, "Mobile number changed", async () => {
+    if (!allowed(me, "clients.contact")) throw new DomainError("forbidden", "Your role can't see or change contact details");
+    await app().clients.changePhone({ staffId: me.id }, clientId, { phone: str(form, "phone") });
+    return `/admin/clients/${clientId}`;
+  });
+}
+
 export async function createClientAction(form: FormData) {
   const me = await requirePermission("clients.view");
   await act("/admin/clients/new", "Client added", async () => {

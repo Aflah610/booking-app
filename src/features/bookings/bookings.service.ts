@@ -501,11 +501,13 @@ export function createBookingsService(deps: {
     /** Staff record whether the client has paid. Cancelled bookings can still be marked, for refunds. */
     async setPayment(actor: Actor, id: string, status: PaymentStatus) {
       if (!PAYMENT_STATUSES.includes(status)) throw new DomainError("invalid", `Unknown payment status "${status}"`);
-      await get(id);
+      const before = await get(id);
       const audit = { actor, action: "set_payment", entity: "booking", entityId: id, details: { status } };
       // "Paid" also stops the 10-minute clock and takes the time back if it had been given up.
       if (status === "paid") await bookingsRepo.markPaid(id, audit);
       else await bookingsRepo.setPayment(id, status, audit);
+      // The calendar event and its Meet link are made only once a session is paid.
+      if (status === "paid" && before.paymentStatus !== "paid" && before.status === "upcoming") await announce({ type: "meeting_changed", bookingId: id, at: new Date() });
       return get(id);
     },
 

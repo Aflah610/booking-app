@@ -1,7 +1,7 @@
 import { DomainError } from "@/features/shared/errors";
 import type { BookingEvent } from "@/features/bookings/bookings.dto";
 import type { CalendarBookingDTO } from "./calendar.dto";
-import { isOnlineSession } from "@/features/bookings/meeting";
+import { isOnlineSession, meetingLinkOpen } from "@/features/bookings/meeting";
 import { BUSY_REFRESH_MIN, BUSY_WINDOW_DAYS, type CalendarStatusDTO, type CalendarTokens } from "./calendar.dto";
 import type { CalendarRepository, DueJob } from "./calendar.repository";
 import { decrypt, encrypt, readState, signState } from "./crypto";
@@ -190,6 +190,9 @@ export function createCalendarService(deps: {
       return;
     }
     if (!conn.pushBookings) return;
+    // The event is what makes the Meet link and what Google emails to the client, so an unpaid session gets none yet.
+    // Payment queues this job again. An event that already exists is still kept up to date.
+    if (!eventId && !meetingLinkOpen(b)) return;
     // An online session gets a Google Meet link when the firm, the service (or this booking) and the therapist all want one.
     // A link staff pasted by hand is left alone.
     const online = isOnlineSession(b, b.meetEnabled);

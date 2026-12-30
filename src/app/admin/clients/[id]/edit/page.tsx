@@ -8,7 +8,7 @@ import { allowed, requirePermission } from "@/lib/session";
 import { Notice } from "@/components/Notice";
 import { PhoneField } from "@/components/PhoneField";
 import { PageHeader } from "@/components/Shell";
-import { deleteClientAction, mergeClientAction, updateClientProfileAction } from "../../../actions";
+import { changeClientPhoneAction, deleteClientAction, mergeClientAction, updateClientProfileAction } from "../../../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +54,18 @@ export default async function EditClientPage({
         <PageHeader title="Edit client" subtitle={`${clientReference(c.number)} · ${phoneLabel(c.phoneE164)}`} />
       </div>
       <Notice error={error} />
+      {allowed(me, "clients.contact") && (
+        <form id="phone" action={changeClientPhoneAction.bind(null, id)} className="card mb-8 grid max-w-3xl gap-3 p-5">
+          <h2 className="font-semibold">Mobile number</h2>
+          <p className="text-sm text-zinc-600">
+            Now <span className="font-medium tabular-nums text-black">{c.phoneAsEntered ?? phoneLabel(c.phoneE164)}</span>. Reminders go to this number and the client signs in on the website with it.
+          </p>
+          <div className="flex flex-wrap items-end gap-3">
+            <PhoneField id="phone-new" name="phone" label="New number" required />
+            <button className="btn-ghost" type="submit">Change number</button>
+          </div>
+        </form>
+      )}
       <form action={updateClientProfileAction.bind(null, id)} className="grid max-w-3xl gap-8">
         <fieldset className="card grid gap-4 p-5 sm:grid-cols-2">
           <legend className="sr-only">Contact</legend>
