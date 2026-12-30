@@ -421,6 +421,13 @@
       "when": 1798630923382,
       "tag": "0059_lead_temperature",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1798632031337,
+      "tag": "0060_package_money_used_up",
+      "breakpoints": true
     }
   ]
 }

@@ -3,6 +3,18 @@
 Newest first. One entry per finished piece of work: date, agent, what changed, what is live, what is open.
 The website has its own log in the `mindlap-therapy` repo (`docs/WORKLOG.md`).
 
+## 2026-12-30 · Claude Code · Package credits with no money left no longer pay for sessions (BK-00527)
+
+- Report: ML-CL-00388, 4 sessions for 3,600 rupees; the second session took 0.4 credits worth 0 rupees plus 0.6 worth 540,
+  leaving 2,160 instead of 1,800. The 0.4 came from another package with credits but no money left. That happens when
+  dearer sessions take their full price (three at 1,200 use all 3,600 but only 3.6 credits).
+- Now a paid package with no money left counts as used up: not spent, not shown as balance, not matched by the bookings
+  filter "has package balance" (hasMoneyLeft in packages.repository.ts). Free packages (price 0) work as before.
+- Migration 0060 corrects BK-00527 only, and only if its record is exactly as reported: 1 credit, 900 rupees, balance 1,800.
+  It writes an audit row (correct_credit). Tests: packages.test.ts, "a package whose money is used up".
+- OPEN: live data was not visible from here. Confirm ML-CL-00388 shows 1,800, and check whether other clients have a
+  booking with a 0 rupee part from a used-up package; none were changed.
+
 ## 2026-12-30 · Claude Code · Team requests: links only after payment, CCD edit mobile, clients per psychologist, lead temperature
 
 - Meeting links wait for payment (meetingLinkOpen in bookings/meeting.ts: paid or not_required). Cause: the Google event

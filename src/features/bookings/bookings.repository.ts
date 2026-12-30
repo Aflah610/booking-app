@@ -361,7 +361,7 @@ export function createBookingsRepository(db: Db) {
         q.paymentStatus ? eq(booking.paymentStatus, q.paymentStatus) : undefined,
         // Package sessions the client can still use: some credit left on a package that has not run out.
         q.packageBalance
-          ? sql`${q.packageBalance === "has" ? sql`exists` : sql`not exists`} (select 1 from client_package cp where cp.client_id = ${booking.clientId} and cp.credits_left_milli > 0 and (cp.expires_at is null or cp.expires_at > now()))`
+          ? sql`${q.packageBalance === "has" ? sql`exists` : sql`not exists`} (select 1 from client_package cp where cp.client_id = ${booking.clientId} and cp.credits_left_milli > 0 and (cp.value_left_paise > 0 or cp.price_paise = 0) and (cp.expires_at is null or cp.expires_at > now()))`
           : undefined,
         q.phoneE164 ? eq(client.phoneE164, q.phoneE164) : undefined,
         q.search ? searchWhere(q.search) : undefined,

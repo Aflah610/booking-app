@@ -81,6 +81,12 @@ const lotColumns = {
 };
 
 /**
+ * Dearer sessions take their full price, so a package's money can run out before its credits. The credits left then have
+ * nothing behind them and can't pay for anything. A package given for free (price 0) never had money and stays usable.
+ */
+const hasMoneyLeft = or(gt(clientPackage.valueLeftPaise, 0), eq(clientPackage.pricePaise, 0));
+
+/**
  * The client's spendable credit for a service: packages that cover it and haven't expired (soonest expiry first),
  * and wallet lots (soonest expiry first). With `lock`, the rows are locked until the transaction ends, so two
  * bookings made at the same moment can never spend the same credit twice.
@@ -94,6 +100,7 @@ async function balances(tx: DbOrTx, clientId: string, serviceId: string, now: Da
       and(
         eq(clientPackage.clientId, clientId),
         gt(clientPackage.creditsLeftMilli, 0),
+        hasMoneyLeft,
         or(isNull(clientPackage.expiresAt), gt(clientPackage.expiresAt, now)),
         sql`(cardinality(${servicePackage.serviceIds}) = 0 or ${serviceId}::uuid = any(${servicePackage.serviceIds}))`,
       ),
@@ -404,7 +411,7 @@ export function createPackagesRepository(db: Db) {
           .select(clientPackageColumns)
           .from(clientPackage)
           .innerJoin(servicePackage, eq(servicePackage.id, clientPackage.packageId))
-          .where(and(eq(clientPackage.clientId, clientId), gt(clientPackage.creditsLeftMilli, 0), or(isNull(clientPackage.expiresAt), gt(clientPackage.expiresAt, now))))
+          .where(and(eq(clientPackage.clientId, clientId), gt(clientPackage.creditsLeftMilli, 0), hasMoneyLeft, or(isNull(clientPackage.expiresAt), gt(clientPackage.expiresAt, now))))
           .orderBy(sql`${clientPackage.expiresAt} asc nulls last`, asc(clientPackage.createdAt)),
         db
           .select(lotColumns)

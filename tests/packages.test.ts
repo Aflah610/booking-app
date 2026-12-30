@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db, reset } from "./helpers";
 import { createContainer } from "@/features/container";
@@ -614,4 +616,55 @@ it("corrects attendance without debiting an expired package whose refund never r
   const corrected = await c.bookings.markStatus(desk, b.id, "completed", { now });
   expect(corrected).toMatchObject({ status: "completed", creditMilli: 1000 });
   expect((await left(clientId)).packages[0].creditsLeft).toBe(3);
+});
+
+describe("a package whose money is used up", () => {
+  const spendOld = async () => {
+    const { counselling, asha, clientId } = await setup();
+    const dear = await c.catalog.create({}, { name: "Dearer", durationMin: 60, priceDisplay: "1200" });
+    await c.staff.setServices({}, asha.id, [counselling.id, dear.id]);
+    const four = await pack([]);
+    await c.packages.sell({}, clientId, { packageId: four.id }, t0);
+    // Three sessions at ₹1,200 take all ₹3,600 but only 3.6 of the 4 credits.
+    for (const day of ["19", "20", "21"]) await book(dear.id, asha.id, `2026-10-${day}T10:00`);
+    return { counselling, asha, clientId, four };
+  };
+
+  it("leaves no usable credits, so the next session takes a full credit and ₹900 from the new package", async () => {
+    const { counselling, asha, clientId, four } = await spendOld();
+    expect(await left(clientId)).toMatchObject({ packages: [], totalPaise: 0 });
+    await c.packages.sell({}, clientId, { packageId: four.id }, days(t0, 1));
+    await book(counselling.id, asha.id, "2026-10-22T10:00");
+    const second = await book(counselling.id, asha.id, "2026-10-23T10:00");
+    const uses = await c.packages.usesForBooking(second.id);
+    expect(uses).toHaveLength(1);
+    expect(uses[0]).toMatchObject({ credits: 1, coveredPaise: 100000, valuePaise: 90000 });
+    expect(await left(clientId)).toMatchObject({ totalPaise: 180000 });
+  });
+
+  it("still lets a package given for free be used", async () => {
+    const { counselling, asha, clientId } = await setup();
+    await c.packages.sell({}, clientId, { packageId: (await pack([], { sessions: 1, price: 0, name: "Gift" })).id }, t0);
+    expect(await book(counselling.id, asha.id, "2026-10-19T10:00")).toMatchObject({ paymentStatus: "paid", creditMilli: 1000 });
+  });
+
+  it("the correction for BK-00527 (migration 0060) moves the whole session to the new package, once", async () => {
+    const { counselling, asha, clientId, four } = await spendOld();
+    await c.packages.sell({}, clientId, { packageId: four.id }, days(t0, 1));
+    await book(counselling.id, asha.id, "2026-10-22T10:00");
+    const b = await book(counselling.id, asha.id, "2026-10-23T10:00");
+    // Put it back the way the old rule split it.
+    await db.execute(sql`update credit_use set credits_milli = 600, covered_paise = 60000, value_paise = 54000 where booking_id = ${b.id}`);
+    await db.execute(sql`update client_package set credits_left_milli = credits_left_milli + 400, value_left_paise = value_left_paise + 36000 where client_id = ${clientId} and value_left_paise > 0`);
+    await db.execute(sql`insert into credit_use (booking_id, client_package_id, credits_milli, covered_paise, value_paise) select ${b.id}, id, 400, 40000, 0 from client_package where client_id = ${clientId} and value_left_paise = 0`);
+    await db.execute(sql`update client_package set credits_left_milli = 0 where client_id = ${clientId} and value_left_paise = 0`);
+    expect(await left(clientId)).toMatchObject({ totalPaise: 216000 });
+    const fix = readFileSync("drizzle/0060_package_money_used_up.sql", "utf8").replace("b.number = 527", `b.number = ${b.number}`);
+    for (let run = 0; run < 2; run++) {
+      await db.execute(sql.raw(fix));
+      expect(await left(clientId)).toMatchObject({ totalPaise: 180000 });
+      expect((await left(clientId)).packages.map((p) => p.creditsLeft)).toEqual([2]);
+      expect(await c.packages.usesForBooking(b.id)).toMatchObject([{ credits: 1, coveredPaise: 100000, valuePaise: 90000 }]);
+    }
+  });
 });
